@@ -130,5 +130,15 @@
     <string name="player_unlock">解锁</string>
     <string name="player_locked">已锁定，点击左侧的锁按钮解锁</string>
     <string name="player_auto_up_to">自动 · 最高 %1$s</string>
+    <string name="player_subs_sync">按音轨同步</string>
+    <string name="player_subs_listening">正在根据对白对齐字幕…</string>
+    <string name="player_subs_no_sound">无法听到此视频的声音以同步字幕（声音直接输出到电视或扬声器）。请在设置的字幕选项中使用“时序”</string>
+    <string name="player_subs_sync_failed">无法将字幕与语音对齐。请在设置的字幕选项中使用“时序”</string>
+    <string name="player_more_like">类似内容</string>
+    <string name="cast_ask_title">从 %1$s 投屏？</string>
+    <string name="cast_ask_play">播放</string>
+    <string name="cast_ask_always">始终允许</string>
+    <string name="cast_ask_decline">拒绝</string>
+    <string name="cast_declined">电视已拒绝</string>
     <string name="player_retry_direct">正在改走直连重试…</string>
 </resources>

@@ -98,7 +98,7 @@ public class PlayerActivity extends Activity {
     TextView tip;               // the name of the button the remote is on (icons only otherwise)
     View tipFor;                // the button the label above is showing the name of
     final SpeechMeter meter = new SpeechMeter();   // how loud the dialogue is, every 0.1 s (subtitle auto-sync)
-    List<long[]> syncCues;      // the downloaded subtitle file's lines, to line up with the speech
+    List<long[]> syncCues;      // the shown subtitle file's lines (as the file times them), to line up with the speech
     int syncTries;
     long syncSet;               // the timing auto-sync last set (a different one means you set it yourself: then it stops)
     List<Skips.Part> skips = new ArrayList<>();
@@ -198,8 +198,23 @@ public class PlayerActivity extends Activity {
             i -> new String[]{list.get(i).name, list.get(i).logo}, i -> { if (list.get(i) != me) playChannel(list.get(i)); }, at - from);
     }
 
-    /** A movie: other movies to go to (the viewer's country's when there are, else the new ones), as the same strip. Picking one opens its page. */
+    /** More like this (Recs): titles of the same kind as the one playing, as a strip; a movie with none gets the popular ones. Picking one opens its page. */
     void moreShelf() {
+        String imdb = getIntent().getStringExtra("imdb"), type = getIntent().getBooleanExtra("series", false) ? "series" : "movie";
+        say(App.t(R.string.home_loading));
+        App.io.execute(() -> {
+            List<Catalog.Title> like = Recs.like(imdb, type);
+            runOnUiThread(() -> {
+                if (isFinishing() || player == null) return;
+                if (!like.isEmpty()) moreShelf(like, App.t(R.string.player_more_like));
+                else if (seriesInfo == null) popularShelf();
+                else say(App.t(R.string.home_nothing_here));
+            });
+        });
+    }
+
+    /** Other movies to go to (the viewer's country's when there are, else the new ones), as the same strip. */
+    void popularShelf() {
         String region = App.region();
         List<Catalog.Title> hit = Catalog.languages(region).length > 0 ? Catalog.cached("movie", "local=" + region) : null;
         if (hit == null || hit.isEmpty()) hit = Catalog.cached("movie", "genre=" + Catalog.NEW);
@@ -208,21 +223,21 @@ public class PlayerActivity extends Activity {
             say(App.t(R.string.home_loading));
             App.io.execute(() -> {
                 List<Catalog.Title> got = Catalog.list("movie", "");
-                runOnUiThread(() -> { if (isFinishing()) return; if (got == null || got.isEmpty()) say(App.t(R.string.home_catalog_offline)); else moreShelf(got); });
+                runOnUiThread(() -> { if (isFinishing()) return; if (got == null || got.isEmpty()) say(App.t(R.string.home_catalog_offline)); else moreShelf(got, App.t(R.string.player_more_watch)); });
             });
             return;
         }
-        moreShelf(hit);
+        moreShelf(hit, App.t(R.string.player_more_watch));
     }
 
-    void moreShelf(List<Catalog.Title> l) {
+    void moreShelf(List<Catalog.Title> l, String heading) {
         String playing = String.valueOf(getIntent().getStringExtra("imdb"));
         List<Catalog.Title> list = new ArrayList<>();
         for (Catalog.Title t : l) if (!t.id.equals(playing) && list.size() < 40) list.add(t);
-        shelf(App.t(R.string.player_more_watch), list.size(), 1, i -> new String[]{list.get(i).name, list.get(i).poster}, i -> {
+        shelf(heading, list.size(), 1, i -> new String[]{list.get(i).name, list.get(i).poster}, i -> {
             Catalog.Title t = list.get(i);
             startActivity(new Intent(this, TitleActivity.class).putExtra("id", t.id).putExtra("type", t.type).putExtra("name", t.name)
-                .putExtra("year", t.year).putExtra("poster", t.poster).putExtra("tmdb", t.tmdb));
+                .putExtra("year", t.year).putExtra("poster", t.poster).putExtra("tmdb", t.tmdb).putExtra("anime", t.anime));
             finish();
         }, -1);
     }
@@ -1159,6 +1174,9 @@ public class PlayerActivity extends Activity {
                 if (k.equalsIgnoreCase("User-Agent")) ua = h.getString(k); else headers.put(k, h.getString(k));
             }
         } catch (Exception ignored) { }
+        streamUa = ua;
+        streamHeaders = headers;
+        streamUrl = url;
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory().setUserAgent(ua).setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000).setReadTimeoutMs(30000).setDefaultRequestProperties(headers);
         // The WebView's cookie for each request's own host, never one site's session sent to another
@@ -1751,10 +1769,13 @@ public class PlayerActivity extends Activity {
         if (!search && (labels.isEmpty() || (canOff && labels.size() == 1))) { say(App.t(type == C.TRACK_TYPE_TEXT ? R.string.player_no_subs : R.string.player_no_audio)); return; }
         int searchAt = search ? labels.size() : -1;
         if (search) labels.add(App.t(R.string.player_search_subs));
+        int syncAt = type == C.TRACK_TYPE_TEXT && syncCues != null ? labels.size() : -1;
+        if (syncAt >= 0) labels.add(App.t(R.string.player_subs_sync));
         int positionAt = type == C.TRACK_TYPE_TEXT ? labels.size() : -1;
         if (positionAt >= 0) labels.add(App.t(R.string.home_tab_settings));   // size, position, color, background, timing
         sheet(name, labels.toArray(new String[0]), (d, i) -> {
             if (i == searchAt) { searchSubs(); return; }
+            if (i == syncAt) { syncNow(); return; }
             if (i == positionAt) { subtitleStyle(); return; }
             // Off keeps a file or track picked before from coming back; a track of the stream replaces a file; either way the next resume does the same
             if (type == C.TRACK_TYPE_TEXT) subtitleRequest++;
@@ -1765,6 +1786,7 @@ public class PlayerActivity extends Activity {
             androidx.media3.common.TrackSelectionParameters.Builder b = player.getTrackSelectionParameters().buildUpon().clearOverridesOfType(type);
             if (picks.get(i) == null) b.setTrackTypeDisabled(type, true); else b.setTrackTypeDisabled(type, false).addOverride(picks.get(i));
             player.setTrackSelectionParameters(b.build());
+            if (type == C.TRACK_TYPE_TEXT) syncFor(picks.get(i) == null ? null : picks.get(i).mediaTrackGroup.getFormat(picks.get(i).trackIndices.get(0)));
             // A language picked for the audio becomes the one every next video starts in, when it has it
             if (type == C.TRACK_TYPE_AUDIO && picks.get(i) != null) {
                 String lang = picks.get(i).mediaTrackGroup.getFormat(picks.get(i).trackIndices.get(0)).language;
@@ -1920,6 +1942,12 @@ public class PlayerActivity extends Activity {
             labels.add(App.t(R.string.player_downloads));
             acts.add(() -> startActivity(new android.content.Intent(this, DownloadsActivity.class)));
             icons.add(R.drawable.ic_download);
+        }
+        String imdb = getIntent().getStringExtra("imdb");
+        if (imdb != null && imdb.startsWith("tt") && !getIntent().hasExtra("mime")) {
+            labels.add(App.t(R.string.player_more_like));
+            acts.add(this::moreShelf);
+            icons.add(R.drawable.ic_sparkle);
         }
         labels.add(App.t(R.string.player_zoom_now, App.t(ZOOMS[zoom])));
         acts.add(this::cycleZoom);
@@ -2278,7 +2306,7 @@ public class PlayerActivity extends Activity {
     void pickRelease(String lang, List<Subs.Sub> found) {
         List<Subs.Sub> files = found.subList(0, Math.min(60, found.size()));
         List<String> names = new ArrayList<>();
-        for (Subs.Sub f : files) names.add(f.release + (f.hearingImpaired ? "  \u00B7  CC" : "") + (f.source.equals("OpenSubtitles") ? "" : "  \u00B7  " + f.source));
+        for (Subs.Sub f : files) names.add(f.release + (f.hearingImpaired ? "  \u00B7  CC" : "") + (f.ai ? "  \u00B7  AI" : "") + (f.source.equals("OpenSubtitles") ? "" : "  \u00B7  " + f.source));
         sheet(App.t(R.string.player_pick_release, Subs.language(lang)), names.toArray(new String[0]), (d, j) -> {
                 for (String k : subKeys(false)) { Subs.remember(k, files.get(j)); Subs.rememberTrack(k, null, "", 0); }   // the file replaces a track picked before
                 addSubtitle(files.get(j));
@@ -2321,6 +2349,7 @@ public class PlayerActivity extends Activity {
         player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .clearOverridesOfType(C.TRACK_TYPE_TEXT).addOverride(new TrackSelectionOverride(best.getMediaTrackGroup(), bestT)).build());
         say(App.t(R.string.player_subs_lang, labelOf(best.getTrackFormat(bestT), R.string.player_subs_n, n)));
+        syncFor(best.getTrackFormat(bestT));
         return true;
     }
 
@@ -2464,8 +2493,17 @@ public class PlayerActivity extends Activity {
     void showSubtitle(Subs.Sub sub, SubFetch.Fetched f) {
         String mime = f.ext.equals("vtt") ? MimeTypes.TEXT_VTT : f.ext.equals("srt") ? MimeTypes.APPLICATION_SUBRIP : MimeTypes.TEXT_SSA;
         subList.removeIf(c -> "opensubtitles".equals(c.id));
-        subList.add(new MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(f.file)).setId("opensubtitles").setMimeType(mime)
-            .setLanguage(sub.lang).setLabel(Subs.language(sub.lang) + " (" + sub.source + ")").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build());
+        MediaItem.SubtitleConfiguration conf = new MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(f.file)).setId("opensubtitles").setMimeType(mime)
+            .setLanguage(sub.lang).setLabel(Subs.language(sub.lang) + " (" + sub.source + ")").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build();
+        for (int i = 0; i < subList.size(); i++) subList.set(i, subList.get(i).buildUpon().setSelectionFlags(0).build());   // this one comes on
+        subList.add(conf);
+        reloadSubtitles();
+        say(App.t(R.string.player_subs_lang, Subs.language(sub.lang)));
+        startSync(conf);
+    }
+
+    /** Puts the subtitle list in the stream and restarts it at the same spot; the file marked default comes on. */
+    void reloadSubtitles() {
         mediaItem.setSubtitleConfigurations(subList);
         long pos = player.getCurrentPosition();
         boolean playing = player.getPlayWhenReady();
@@ -2473,42 +2511,209 @@ public class PlayerActivity extends Activity {
         player.setMediaItem(mediaItem.build(), pos);
         player.prepare();
         player.setPlayWhenReady(playing);
-        say(App.t(R.string.player_subs_lang, Subs.language(sub.lang)));
-        // Auto-sync: once enough has played, line the file up with the speech (a release with a recap is often minutes off)
-        syncCues = null;
-        syncTries = 0;
-        syncSet = Subs.delayMs;
-        App.io.execute(() -> {
-            try {
-                List<long[]> cues = SubSync.cues(f.file);
-                runOnUiThread(() -> syncCues = cues);
-            } catch (java.io.IOException ignored) { }
-        });
-        App.main.removeCallbacks(syncCheck);
-        App.main.postDelayed(syncCheck, 45000);
     }
 
-    /** Every 45 s (8 times at most) until the file is lined up with the speech, unless you set the timing yourself. */
+    // ---- Auto-sync: the subtitle file shown (ours or the page's) is lined up with the speech; a release with a recap is minutes off, a 25 fps one drifts ----
+
+    MediaItem.SubtitleConfiguration syncConf;   // the file being lined up
+    String syncText;                             // its text as it came, for a copy stretched to another frame rate
+    double syncRate = 1;                         // the frame rate fix shown now (1 = none)
+    boolean syncFixed, syncLoud;                 // lined up once; you asked (Sync to audio): say what happens, also when it can't
+
+    /** The subtitle track picked (null = Off): a file, ours or the page's, gets lined up with the speech; the stream's own track stops it. */
+    void syncFor(androidx.media3.common.Format f) {
+        MediaItem.SubtitleConfiguration on = null;
+        for (MediaItem.SubtitleConfiguration c : subList) if (f != null && c.label != null && c.label.equals(f.label)) on = c;
+        if (on == null) { syncConf = null; syncCues = null; App.main.removeCallbacks(syncCheck); }
+        else if (on != syncConf) startSync(on);
+    }
+
+    void startSync(MediaItem.SubtitleConfiguration conf) {
+        syncConf = conf;
+        syncCues = null;
+        scanMeter = null;
+        syncRate = 1;
+        syncTries = 0;
+        syncFixed = false;
+        syncSeen = null;
+        syncSet = Subs.delayMs;
+        App.main.removeCallbacks(syncCheck);
+        App.io.execute(() -> {
+            try {
+                String text = subtitleText(conf.uri);
+                List<long[]> cues = SubSync.cues(text);
+                runOnUiThread(() -> {
+                    if (syncConf != conf || cues.isEmpty()) return;
+                    syncText = text;
+                    syncCues = cues;
+                    App.main.postDelayed(syncCheck, syncLoud ? 0 : 20000);
+                    scanAhead(conf, cues);
+                });
+            } catch (java.io.IOException e) {
+                Log.w("SubSync", "can't read " + conf.uri + ": " + e.getMessage());
+            }
+        });
+    }
+
+    Map<String, String> streamHeaders = new HashMap<>();
+    String streamUa = "", streamUrl = "";
+    SpeechMeter scanMeter;   // the sound fetched ahead for the file being lined up (AudioScan), merged with what has played
+
+    /** Fetches and measures 2.5 minutes of sound around the densest dialogue of the next 15 minutes, as fast as it comes; checks at once when done. */
+    void scanAhead(MediaItem.SubtitleConfiguration conf, List<long[]> cues) {
+        if (player == null || player.isCurrentMediaItemLive() || getIntent().hasExtra("mime")) return;   // live: nothing ahead to fetch
+        long from = AudioScan.densest(cues, Math.max(0, player.getCurrentPosition() - 30000));
+        SpeechMeter m = scanMeter = new SpeechMeter();
+        String url = streamUrl;
+        Map<String, String> h = new HashMap<>(streamHeaders);
+        h.put("User-Agent", streamUa);   // the way the player asks, its User-Agent too: a CDN that refuses Java's own would refuse the scan
+        String headers = new JSONObject(h).toString();
+        boolean dash = getIntent().getBooleanExtra("dash", false);
+        App.io.execute(() -> {
+            long t0 = android.os.SystemClock.elapsedRealtime();
+            boolean ok = AudioScan.scan(url, headers, dash, Math.max(0, from - 20000), from + 130000, m, () -> syncConf != conf || isFinishing());
+            Log.i("SubSync", "scan " + (ok ? "done" : "not possible") + " in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms, from " + from / 1000 + " s");
+            runOnUiThread(() -> { if (ok && syncConf == conf && Subs.delayMs == syncSet) { App.main.removeCallbacks(syncCheck); App.main.post(syncCheck); } });
+        });
+    }
+
+    /** A subtitle file's text: a local one, or the page's, asked for the way the player asks (its headers and the site's cookie). Off the main thread. */
+    String subtitleText(Uri uri) throws java.io.IOException {
+        if ("file".equals(uri.getScheme())) return new String(java.nio.file.Files.readAllBytes(new java.io.File(uri.getPath()).toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        // the player's own way: WARP for the internet, straight for a local address (WARP can't reach one)
+        java.net.HttpURLConnection c = Warp.connect(uri.toString(), Warp.proxyFor(String.valueOf(uri.getHost())), 15000, 30000);
+        try {
+            c.setRequestProperty("User-Agent", streamUa);
+            for (Map.Entry<String, String> h : streamHeaders.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
+            String cookie = CookieManager.getInstance().getCookie(uri.toString());
+            if (cookie != null && !cookie.isEmpty()) c.setRequestProperty("Cookie", cookie);
+            try (java.io.InputStream in = c.getInputStream()) {
+                return new String(SubOs.read(in, SubFetch.MAX, "subtitle"), java.nio.charset.StandardCharsets.UTF_8);
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** Sync to audio (subtitle menu): line the file up now, and say how it went; also after you set the timing yourself. */
+    void syncNow() {
+        syncSet = Subs.delayMs;
+        syncLoud = true;
+        syncTries = 0;
+        syncSeen = null;
+        say(App.t(R.string.player_subs_listening));
+        App.main.removeCallbacks(syncCheck);
+        App.main.post(syncCheck);
+    }
+
+    /** Every 20 s until the lines fit the speech (twice running), then every 2 minutes to follow it (the frame rate shows over a longer stretch). Never once you set the timing yourself. */
     final Runnable syncCheck = new Runnable() {
         @Override public void run() {
-            if (player == null || isFinishing() || syncCues == null || Subs.delayMs != syncSet || syncTries++ >= 8) return;
+            App.main.removeCallbacks(this);
+            if (player == null || isFinishing() || syncCues == null || Subs.delayMs != syncSet) return;
+            if (syncBusy) { syncAgain = true; return; }   // one check at a time: this one runs when the one under way is back
+            syncBusy = true;
             float[] level = meter.snapshot();
+            if (scanMeter != null) { float[] ahead = scanMeter.level; for (int i = 0; i < level.length; i++) if (level[i] < 0) level[i] = ahead[i]; }
+            // only the stretch around where you are: a print with a cut or a slow drift has another offset an hour later
+            int at = (int) (player.getCurrentPosition() / SubSync.BIN_MS);
+            for (int i = 0; i < level.length; i++) if (i < at - 6000 || i > at + 9000) level[i] = -1;
             List<long[]> cues = syncCues;
+            MediaItem.SubtitleConfiguration conf = syncConf;
+            int tries = ++syncTries;
             App.io.execute(() -> {
-                Long d = SubSync.offset(level, cues);
-                Log.i("SubSync", "try " + syncTries + ": " + (d == null ? "not sure yet" : d + " ms"));
+                int heard = 0;
+                for (float v : level) if (v >= 0) heard++;
+                SubSync.Fit found = null;
+                boolean both = false;
+                try {
+                    found = SubSync.fit(level, cues);
+                    Log.i("SubSync", (heard / 10) + " s heard: " + (found == null ? "not sure" : found.offsetMs + " ms x" + found.rate) + " | " + SubSync.why);
+                    both = found != null && SubSync.halvesAgree(level, cues, found);   // each half of what was heard says the same on its own
+                } catch (RuntimeException e) {
+                    Log.w("SubSync", "fit", e);   // the next check still comes
+                }
+                SubSync.Fit fit = found;
+                boolean halves = both;
+                int seconds = heard / 10;
                 runOnUiThread(() -> {
-                    if (player == null || isFinishing() || Subs.delayMs != syncSet) return;
-                    if (d == null) { App.main.postDelayed(syncCheck, 45000); return; }
-                    if (Math.abs(d - Subs.delayMs) < 250) return;   // already in sync
-                    boolean jump = Math.abs(d - Subs.delayMs) > 5000;
-                    Subs.delayMs = syncSet = d;
-                    if (jump) player.seekTo(player.getCurrentPosition());   // the subtitle track picks up its new place
-                    say(App.t(R.string.player_subs_synced, Subs.delayLabel()));
+                    syncBusy = false;
+                    if (syncConf == conf && Subs.delayMs == syncSet && player != null && !isFinishing()) synced(fit, seconds, tries, halves);
+                    if (syncAgain) { syncAgain = false; App.main.post(syncCheck); }
                 });
             });
         }
     };
+
+    SubSync.Fit syncSeen;   // the last check's answer: a change is made only when the next check, with more heard, says the same
+    int syncAgree, syncFrom;   // how many checks in a row said it, and how much had been heard (s) at the first of them
+    boolean syncBusy, syncAgain;   // a check is under way; another was asked for meanwhile
+
+    void synced(SubSync.Fit fit, int heard, int tries, boolean halves) {
+        boolean more = syncFixed || tries < 60;   // unsure: about 20 minutes of trying; lined up: it keeps following
+        if (fit == null) {
+            syncSeen = null;
+            if (heard == 0 && tries >= 3) { if (syncLoud) say(App.t(R.string.player_subs_no_sound)); syncLoud = false; return; }   // the sound goes past the app (straight to an amplifier)
+            if (!more) { if (syncLoud) say(App.t(R.string.player_subs_sync_failed)); syncLoud = false; return; }
+            App.main.postDelayed(syncCheck, syncFixed ? 120000 : 20000);   // lined up already: only following it, no hurry
+            return;
+        }
+        // Sure at once when both halves of what was heard say it on their own. Else the same answer again: twice for a clear winner, three
+        // times with 30 s more heard for a weaker one (checks share most of what they heard; a chance peak moves as new sound comes in)
+        boolean same = syncSeen != null && syncSeen.rate == fit.rate && Math.abs(syncSeen.offsetMs - fit.offsetMs) <= 500;
+        syncAgree = same ? syncAgree + 1 : 1;
+        if (!same) syncFrom = heard;
+        boolean confirmed = halves || same && fit.sharp >= SubSync.SHARP + 1 || syncAgree >= 3 && heard - syncFrom >= 30;
+        syncSeen = fit;
+        if (!confirmed) { App.main.postDelayed(syncCheck, 10000); return; }
+        Log.i("SubSync", "lined up: " + fit.offsetMs + " ms x" + fit.rate + " after " + heard + " s heard");
+        if (fit.rate != syncRate) stretchSubtitle(fit);
+        else if (Math.abs(fit.offsetMs - Subs.delayMs) >= (syncFixed ? 400 : 250)) {
+            boolean jump = Math.abs(fit.offsetMs - Subs.delayMs) > 5000;
+            Subs.delayMs = syncSet = fit.offsetMs;
+            if (jump) player.seekTo(player.getCurrentPosition());   // the subtitle track picks up its new place
+            say(App.t(R.string.player_subs_synced, syncLabel()));
+        } else if (syncLoud) say(App.t(R.string.player_subs_synced, syncLabel()));
+        syncFixed = true;
+        syncLoud = false;
+        syncSeen = null;
+        if (more) App.main.postDelayed(syncCheck, 120000);
+    }
+
+    /** "+1.2 s", plus "25→23.976 fps" when the file was made for another frame rate. */
+    String syncLabel() {
+        double[] fps = {23.976, 24, 25};
+        for (double a : fps) for (double b : fps) if (a != b && Math.abs(a / b - syncRate) < 1e-6)
+            return Subs.delayLabel() + " \u00B7 " + String.format(Locale.ROOT, "%s\u2192%s fps", a == 24 || a == 25 ? (int) a : a, b == 24 || b == 25 ? (int) b : b);
+        return Subs.delayLabel();
+    }
+
+    /** Shows a copy of the file with its times stretched to this frame rate, from the same spot. */
+    void stretchSubtitle(SubSync.Fit fit) {
+        MediaItem.SubtitleConfiguration conf = syncConf;
+        String text = syncText;
+        App.io.execute(() -> {
+            try {
+                java.io.File dir = new java.io.File(getCacheDir(), "subs");
+                dir.mkdirs();
+                String ext = MimeTypes.TEXT_VTT.equals(conf.mimeType) ? "vtt" : MimeTypes.APPLICATION_SUBRIP.equals(conf.mimeType) ? "srt" : "ass";
+                java.io.File out = new java.io.File(dir, SubFetch.sha1(conf.uri + "@" + fit.rate) + "." + ext);
+                java.nio.file.Files.write(out.toPath(), SubSync.rescale(text, fit.rate).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                runOnUiThread(() -> {
+                    if (syncConf != conf || player == null || isFinishing()) return;
+                    MediaItem.SubtitleConfiguration copy = conf.buildUpon().setUri(Uri.fromFile(out)).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build();
+                    for (int i = 0; i < subList.size(); i++) subList.set(i, subList.get(i) == conf ? copy : subList.get(i).buildUpon().setSelectionFlags(0).build());
+                    syncConf = copy;
+                    syncRate = fit.rate;
+                    Subs.delayMs = syncSet = fit.offsetMs;
+                    reloadSubtitles();
+                    say(App.t(R.string.player_subs_synced, syncLabel()));
+                });
+            } catch (java.io.IOException e) {
+                Log.w("SubSync", "stretch: " + e.getMessage());
+            }
+        });
+    }
 
     // ---- Picture in picture (phone): Home while a video plays keeps it playing in a small window ----
 

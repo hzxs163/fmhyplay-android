@@ -128,5 +128,15 @@
     <string name="player_unlock">Unlock</string>
     <string name="player_locked">Locked. Tap the lock on the left to unlock.</string>
     <string name="player_auto_up_to">Auto · up to %1$s</string>
+    <string name="player_subs_sync">Sync to audio</string>
+    <string name="player_subs_listening">Listening to the dialogue to line the subtitles up…</string>
+    <string name="player_subs_no_sound">Can\'t hear this video\'s sound to sync (it goes straight to the TV or speaker). Use Timing in Subtitles, Settings</string>
+    <string name="player_subs_sync_failed">Could not line the subtitles up with the speech. Use Timing in Subtitles, Settings</string>
+    <string name="player_more_like">More like this</string>
+    <string name="cast_ask_title">Cast from %1$s?</string>
+    <string name="cast_ask_play">Play</string>
+    <string name="cast_ask_always">Always allow</string>
+    <string name="cast_ask_decline">Decline</string>
+    <string name="cast_declined">The TV declined</string>
     <string name="player_retry_direct">Trying again without WARP…</string>
 </resources>
