@@ -63,7 +63,7 @@ public class PlatformActivity extends Home {
         col.addView(holder);
         String extra = "genre=" + Catalog.PLATFORM + id, type = kind;
         List<Catalog.Title> hit = Catalog.cached(type, extra);
-        if (hit != null && !hit.isEmpty()) platformRows(holder, s[1], hit);
+        if (hit != null && !hit.isEmpty()) platformRows(holder, s[1], hit, id);
         else {
             skeleton(row(holder), posterW());
             App.io.execute(() -> {
@@ -80,7 +80,7 @@ public class PlatformActivity extends Home {
                         holder.addView(retry, new LinearLayout.LayoutParams(-2, -2));
                         focusContent(retry);
                     } else {
-                        platformRows(holder, s[1], list);
+                        platformRows(holder, s[1], list, id);
                         if (firstCard != null) focusContent(firstCard);
                     }
                 });
@@ -108,13 +108,23 @@ public class PlatformActivity extends Home {
     }
 
     void titlesRow(LinearLayout into, String page, String name, String count, List<Catalog.Title> list) {
-        into.addView(heading(name, count));
-        posterRow(row(into), page + "  ·  " + name, list);
+        titlesRow(into, page, name, count, list, null);
     }
 
-    /** A service's list as rows: as it came (popular first), the best rated, the newest, then one row per genre with enough titles. */
-    void platformRows(LinearLayout into, String page, List<Catalog.Title> list) {
-        titlesRow(into, page, App.t(R.string.home_popular), "", list);
+    /** `pages`: the list goes on in the setup (a platform, or a genre of it), so More opens a grid that keeps loading. */
+    void titlesRow(LinearLayout into, String page, String name, String count, List<Catalog.Title> list, String pages) {
+        into.addView(heading(name, count));
+        posterRow(row(into), page + "  ·  " + name, list, kind, pages);
+    }
+
+    /**
+     * A service's list as rows: as it came (popular first), the best rated, the newest, then one row per genre with enough titles.
+     * From the viewer's AIOMetadata setup, Popular and the genres go on past these (their More pages through the setup's list).
+     */
+    void platformRows(LinearLayout into, String page, List<Catalog.Title> list, String id) {
+        String all = Catalog.PLATFORM + id;
+        boolean more = Aio.forList(kind, "genre=" + all) != null;
+        titlesRow(into, page, App.t(R.string.home_popular), "", list, more ? all : null);
         List<Catalog.Title> rated = new ArrayList<>(), fresh = new ArrayList<>();
         for (Catalog.Title t : list) {
             if (Catalog.Brand.number(t.rating) > 0) rated.add(t);
@@ -130,7 +140,8 @@ public class PlatformActivity extends Home {
         List<Map.Entry<String, List<Catalog.Title>>> rows = new ArrayList<>(genres.entrySet());
         rows.sort((x, y) -> y.getValue().size() - x.getValue().size());
         for (Map.Entry<String, List<Catalog.Title>> g : rows.subList(0, Math.min(10, rows.size())))
-            if (g.getValue().size() >= 6) titlesRow(into, page, g.getKey(), String.valueOf(g.getValue().size()), g.getValue());
+            if (g.getValue().size() >= 6) titlesRow(into, page, g.getKey(), more ? "" : String.valueOf(g.getValue().size()), g.getValue(),
+                more && Aio.forList(kind, "genre=" + all + ":" + g.getKey()) != null ? all + ":" + g.getKey() : null);
     }
 
     void brandPage(String platform, String brand, int at) {
@@ -179,7 +190,9 @@ public class PlatformActivity extends Home {
             boolean top = i < 3;
             // an older file has no numbers to order by: no such rows
             if (list.isEmpty() || top && (!many || list.size() < 5 || list.get(0).pop <= 0 && list.get(0).votes <= 0)) continue;
-            titlesRow(body, b.name, r[1], top ? "" : String.valueOf(list.size()), list);
+            // Movies and Series are the brand's whole list: their More goes on through it, file after file
+            boolean whole = r[0].equals("movie") || r[0].equals("series");
+            titlesRow(body, b.name, r[1], top || whole ? "" : String.valueOf(list.size()), list, whole ? Catalog.BRAND + b.id + "/" + r[0] : null);
         }
     }
 }

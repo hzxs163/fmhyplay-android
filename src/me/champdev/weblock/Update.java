@@ -35,6 +35,8 @@ final class Update {
 
     /** On unless switched off in Settings. */
     static boolean auto() {
+        // The Mac app is updated as a whole: its APK carries a macOS WARP helper, which a release's Android APK does not
+        if (App.mac) return false;
         return App.prefs.getBoolean("updateCheck", true);
     }
 
@@ -68,6 +70,7 @@ final class Update {
 
     /** Asks GitHub for the latest release and remembers it, with the notes of every release newer than this one. Off the main thread. False when GitHub can't be reached. */
     static boolean check() {
+        if (App.mac) return false;
         busy = true;
         try {
             JSONArray all = new JSONArray(Sites.readAll(Warp.openPublic(API, 6000, 20000)));

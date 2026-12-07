@@ -6,4 +6,6 @@
     <string name="warp_dns_auto">自动</string>
     <string name="warp_dns_save">保存</string>
     <string name="warp_dns_msg">WARP 在这里查询 Cloudflare 的地址。你的网络服务商的 DNS 地址可以在路由器的状态页查看。留空即为自动（使用当前网络的 DNS 加公共 DNS）。</string>
+    <string name="warp_failed_restart">WARP 无法连接。请检查网络，然后重启应用。</string>
+    <string name="net_failed_restart">没有网络连接。请检查网络，然后重启应用。</string>
 </resources>

@@ -1,0 +1,46 @@
+{
+ "metas": [
+  {
+   "id": "mal:61987",
+   "imdb_id": "tt26743760",
+   "_imdbId": "tt26743760",
+   "_malId": "61987",
+   "_tmdbId": "220542",
+   "type": "series",
+   "name": "The Apothecary Diaries Season 3",
+   "releaseInfo": "2026-",
+   "poster": "https://cdn.myanimelist.net/images/anime/1028/160277l.jpg",
+   "imdbRating": "8.6"
+  },
+  {
+   "id": "mal:61990",
+   "imdb_id": "tt12590266",
+   "_imdbId": "tt12590266",
+   "_malId": "61990",
+   "_tmdbId": "105248",
+   "type": "series",
+   "name": "Cyberpunk: Edgerunners 2",
+   "releaseInfo": "2026-",
+   "poster": "https://cdn.myanimelist.net/images/anime/1431/160542l.jpg",
+   "imdbRating": "8.3"
+  },
+  {
+   "id": "mal:61967",
+   "imdb_id": "tt7441658",
+   "_imdbId": "tt7441658",
+   "_malId": "61967",
+   "_tmdbId": "73223",
+   "type": "series",
+   "name": "Black Clover Season 2",
+   "releaseInfo": "2026-",
+   "poster": "https://cdn.myanimelist.net/images/anime/1857/160133l.jpg",
+   "imdbRating": "8.3"
+  },
+  {
+   "id": "mal:1",
+   "type": "series",
+   "name": "No IMDb id",
+   "poster": "https://x/p.jpg"
+  }
+ ]
+}

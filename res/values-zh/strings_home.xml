@@ -88,8 +88,8 @@
     <string name="home_ad_block">广告拦截</string>
     <string name="home_ad_block_help">在每个站点拦截广告域名、弹窗和跳转。</string>
     <string name="home_cast_title">投屏到本电视</string>
-    <string name="home_cast_help_ready">同一 Wi-Fi 下装有 FMHYPlay 的手机会发现这台电视，名称为 \"%1$s\"（在播放器中点投屏按钮）。即使 FMHYPlay 已关闭，收到投屏也会自动打开播放器。</string>
-    <string name="home_cast_help_allow">同一 Wi-Fi 下装有 FMHYPlay 的手机会发现这台电视，名称为 \"%1$s\"（在播放器中点投屏按钮）。请允许“显示在其他应用上层”，这样即使 FMHYPlay 已关闭，收到投屏也能打开播放器。</string>
+    <string name="home_cast_help_ready">同一 Wi-Fi 下装有 AnantPlay 的手机会发现这台电视，名称为 \"%1$s\"（在播放器中点投屏按钮）。即使 AnantPlay 已关闭，收到投屏也会自动打开播放器。</string>
+    <string name="home_cast_help_allow">同一 Wi-Fi 下装有 AnantPlay 的手机会发现这台电视，名称为 \"%1$s\"（在播放器中点投屏按钮）。请允许“显示在其他应用上层”，这样即使 AnantPlay 已关闭，收到投屏也能打开播放器。</string>
     <string name="home_ready">就绪</string>
     <string name="home_allow">允许</string>
     <string name="home_address_bar">地址栏</string>
@@ -167,13 +167,13 @@
     <string name="subs_addon_invalid">请输入 http 或 https 地址，或留空。</string>
     <string name="home_simkl_help">将你在播放器中观看的电影和剧集在 Simkl（一款免费的观看记录服务）上标记为已看。仅限从电影、剧集或动漫打开的内容。</string>
     <string name="home_simkl_disconnect_title">断开 Simkl？</string>
-    <string name="home_simkl_disconnect_msg">FMHYPlay 将不再向 Simkl 同步你的观看内容。你的 Simkl 观看记录会保留。</string>
+    <string name="home_simkl_disconnect_msg">AnantPlay 将不再向 Simkl 同步你的观看内容。你的 Simkl 观看记录会保留。</string>
     <string name="home_disconnect">断开</string>
     <string name="home_connected">已连接</string>
     <string name="home_connect">连接</string>
     <string name="home_updates">更新</string>
     <string name="home_check_updates">检查更新</string>
-    <string name="home_check_updates_help">当前为 FMHYPlay %1$s。会向 GitHub 查询是否有新版本，经你确认后安装。</string>
+    <string name="home_check_updates_help">当前为 AnantPlay %1$s。会向 GitHub 查询是否有新版本，经你确认后安装。</string>
     <string name="home_up_to_date">已是最新版本</string>
     <string name="home_version_available">%1$s 可用</string>
     <string name="home_check_at_start">自动检查</string>
@@ -200,7 +200,7 @@
     <string name="home_simkl_expired">验证码已过期。请关闭此窗口，再按一次 Simkl 获取新码。</string>
     <string name="home_simkl_refused">Simkl 拒绝了此请求。请关闭此窗口后重试。</string>
     <string name="home_update_title">更新 %1$s</string>
-    <string name="home_update_ask">要下载并覆盖安装 FMHYPlay %1$s 吗？</string>
+    <string name="home_update_ask">要下载并覆盖安装 AnantPlay %1$s 吗？</string>
     <string name="home_share">分享</string>
     <string name="home_share_warp_log">分享 WARP 日志</string>
     <string name="home_no_share_app">这里没有可以分享的应用，请直接拍下日志的照片。</string>
@@ -208,7 +208,7 @@
     <string name="home_close">关闭</string>
     <string name="home_checking">检查中…</string>
     <string name="home_github_offline">无法连接到 GitHub</string>
-    <string name="home_is_latest">FMHYPlay %1$s 已是最新版本</string>
+    <string name="home_is_latest">AnantPlay %1$s 已是最新版本</string>
     <string name="home_kind_movie">电影</string>
     <string name="home_kind_series">剧集</string>
     <string name="home_added_mylist">已添加到我的片单</string>
@@ -238,7 +238,7 @@
     <string name="home_clear_web_help">所有站点的 Cookie、登录信息、缓存和已保存数据。</string>
     <string name="home_web_cleared">网站数据已清除</string>
     <string name="home_donate">捐赠</string>
-    <string name="home_donate_help">FMHYPlay 完全免费，没有广告，也无需账号。如果它帮到了你，可以支持它的开发。</string>
+    <string name="home_donate_help">AnantPlay 完全免费，没有广告，也无需账号。如果它帮到了你，可以支持它的开发。</string>
     <string name="home_about">关于</string>
     <string name="home_about_site">官网</string>
     <string name="home_about_source">源代码</string>
@@ -267,4 +267,12 @@
     <string name="subs_subsource">Subsource 密钥</string>
     <string name="subs_subsource_help">填入你从 subsource.net 获取的免费密钥（控制台 → API），Subsource 的字幕会加入搜索。留空则关闭。</string>
     <string name="subs_key_added">已添加</string>
+    <string name="home_live_now">正在直播</string>
+    <string name="home_coming_up">即将开始</string>
+    <string name="home_live_badge">直播</string>
+    <string name="home_event_sites">%1$d 个站点</string>
+    <string name="home_sports_channels">体育频道</string>
+    <string name="aio_help">填入你自己的 AIOMetadata 链接（在它的 Configure 页面生成）：片名页会显示它的图片、Logo、演职员和分级，首页会显示它的目录。留空则使用应用自带的公共配置。</string>
+    <string name="aio_bad">无法使用这个链接。请粘贴 AIOMetadata 保存配置后给你的 manifest 链接。</string>
+    <string name="aio_default">内置</string>
 </resources>

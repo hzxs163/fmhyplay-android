@@ -106,7 +106,37 @@ final class Sniffer {
         String p = path(url);
         boolean hls = p.endsWith(".m3u8"), dash = p.endsWith(".mpd"), flv = p.endsWith(".flv");   // FLV: live sports pages (mpegts.js)
         if (hls || dash || flv) manifest(url, dash, headers);
-        else if ((p.endsWith(".vtt") || p.endsWith(".srt")) && subs.size() < 8 && !subs.contains(url)) subs.add(url);
+        else if (p.endsWith(".mp4") && probed.add(url)) App.io.execute(() -> { if (wholeMovie(url, headers)) manifest(url, false, headers); });
+        else if ((p.endsWith(".vtt") || p.endsWith(".srt")) && subs.size() < 12 && !subs.contains(url)) subs.add(url);
+    }
+
+    private final java.util.Set<String> probed = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    /**
+     * Some servers give the page's player a plain MP4 (".../video.mp4"), so no playlist goes by to hand over. A whole movie
+     * (over 100 MB, by the size its server reports) goes to the player; a short ad does not.
+     */
+    static boolean wholeMovie(String url, Map<String, String> headers) {
+        try {
+            java.net.HttpURLConnection c = Warp.connect(url, Warp.proxyFor(Uri.parse(url).getHost()), 8000, 8000);
+            if (headers != null) for (Map.Entry<String, String> h : headers.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
+            c.setRequestProperty("Range", "bytes=0-0");
+            String range = c.getHeaderField("Content-Range");   // "bytes 0-0/1234567890"
+            long size = range != null && range.contains("/") ? Long.parseLong(range.substring(range.lastIndexOf('/') + 1).trim()) : c.getContentLengthLong();
+            c.disconnect();
+            return size > 100_000_000L;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** What the page calls its subtitle files ("English"), by address: the player names them so and reads their language from it. */
+    final Map<String, String> subLabels = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A subtitle file the page's player has but did not download (frame.js reads it off the page). Any thread. */
+    void subtitle(String url, String label) {
+        if (!label.isEmpty()) subLabels.put(url, label);
+        if (subs.size() < 12 && !subs.contains(url)) subs.add(url);
     }
 
     /** A playlist the page downloaded under a URL with no .m3u8 in it (found by its first bytes). Any thread. */

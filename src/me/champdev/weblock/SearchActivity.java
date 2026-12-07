@@ -183,10 +183,11 @@ public class SearchActivity extends Home {
         };
     }
 
-    /** The whole list while the box is empty (an empty box filters nothing by itself). */
+    /** The whole list while the box is empty (an empty box filters nothing by itself). Not on a TV: the keyboard covers the popup and
+     *  Back closes both, so there they are buttons under the box instead (showResults). */
     void showRecent() {
         android.widget.AutoCompleteTextView ac = (android.widget.AutoCompleteTextView) box;
-        if (!ac.hasFocus() || ac.getText().length() > 0 || isFinishing()) return;
+        if (App.tv || !ac.hasFocus() || ac.getText().length() > 0 || isFinishing()) return;
         ac.setAdapter(recentAdapter());   // read again: a search made on this screen is in it
         ((android.widget.ArrayAdapter<?>) ac.getAdapter()).getFilter().filter(null, n -> { if (n > 0 && ac.hasFocus() && ac.getText().length() == 0 && !isFinishing()) ac.showDropDown(); });
     }
@@ -202,6 +203,17 @@ public class SearchActivity extends Home {
         firstCard = null;
         String[] words = query.trim().toLowerCase(Locale.ROOT).split("\\s+");
         if (query.trim().isEmpty()) {
+            if (App.tv && !recent().isEmpty()) {   // the recent searches, for the remote: Down from the box reaches them, no keyboard
+                LinearLayout row = row(results);
+                for (String q : recent()) {
+                    TextView c = chip(v -> { box.setText(q); box.setSelection(q.length()); searchNow(); });
+                    c.setText(q);
+                    c.setBackground(rounded(CARD, dp(22)));
+                    focusable(c, dp(22));
+                    row.addView(c);
+                    if (firstCard == null) firstCard = c;
+                }
+            }
             TextView tip = text(App.t(R.string.search_try), sp(14, 13), MUTED, false);
             tip.setPadding(dp(4), dp(16), 0, 0);
             results.addView(tip);
@@ -261,7 +273,7 @@ public class SearchActivity extends Home {
         }
         if (!chans.isEmpty()) {
             results.addView(heading(App.t(R.string.search_channels_n, chans.size())));
-            int cols = App.tv ? 6 : 3;
+            int cols = across(6, 3, 150);
             LinearLayout row = row(results);
             for (Iptv.Channel c : chans.subList(0, Math.min(14, chans.size()))) row.addView(channelCard(c, cols, "search"));
             if (chans.size() > 14) {

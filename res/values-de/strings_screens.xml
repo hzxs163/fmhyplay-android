@@ -136,4 +136,10 @@
     <string name="iptv_restore_all">Alle %1$d wiederherstellen</string>
     <string name="iptv_restored">%1$s ist wieder in den Listen</string>
     <string name="iptv_restored_all">%1$s Sender sind wieder in den Listen</string>
+    <string name="title_resume_on">Weiter auf %1$s · %2$s</string>
+    <string name="title_resume_ep_on">%1$s weiter auf %2$s</string>
+    <string name="title_restart">Von vorn</string>
+    <string name="title_move">Verschieben</string>
+    <string name="title_move_tv">Links / Rechts zum Verschieben, OK zum Ablegen</string>
+    <string name="title_move_phone">Tippe auf die Seite, vor die es soll</string>
 </resources>

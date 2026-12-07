@@ -183,6 +183,55 @@ final class SubFetch {
         try { return new Locale(code).getISO3Language(); } catch (java.util.MissingResourceException e) { return code; }
     }
 
+    /** The /T spellings Android uses (deu, fra) as OpenSubtitles' /B ones (ger, fre). */
+    static String osCode(String iso3) {
+        String c = languageCode(iso3);
+        String[] pairs = {"deu ger", "fra fre", "nld dut", "zho chi", "ces cze", "ron rum", "fas per", "slk slo", "msa may", "srp scc",
+            "sqi alb", "hye arm", "eus baq", "mya bur", "kat geo", "isl ice", "mkd mac", "cym wel", "gre ell"};
+        for (String p : pairs) if (p.startsWith(c + " ")) return p.substring(4);
+        return c;
+    }
+
+    /**
+     * The language a site's own subtitle file is in, as two letters, read off its address: a language's English name anywhere in the
+     * file's name ("/subs/English.vtt", "?file=Arabic.srt"), or its code right before the ending ("ep1_en.vtt", "/ara.srt"). Null when it does not say.
+     */
+    static String fileLanguage(String url) {
+        String name = url.toLowerCase(Locale.ROOT).replaceFirst("#.*$", "");
+        int q = name.indexOf('?'), slash = name.lastIndexOf('/', q < 0 ? name.length() : q);
+        name = name.substring(slash + 1);
+        String[] words = name.split("[^a-z]+");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|[^a-z])([a-z]{2,3})\\.(?:vtt|srt)(?:$|[?&])").matcher(name);
+        String code = m.find() ? m.group(1) : "";
+        for (String two : Locale.getISOLanguages()) {
+            Locale l = new Locale(two);
+            String english = l.getDisplayLanguage(Locale.ENGLISH).toLowerCase(Locale.ROOT);
+            for (String w : words) if (w.length() > 3 && w.equals(english)) return two;
+            if (code.equals(two) || code.equals(languageCode(two)) || code.equals(osCode(two))) return two;
+        }
+        return null;
+    }
+
+    private static java.util.Set<String> audioWords;
+
+    /**
+     * Whether an entry of a page's Sub / Dub or language list is one: a sub / dub word or a language's name in it ("Dub", "Hindi BigBang",
+     * "English, Japanese, French", "Latin American Spanish"). A server ("Tsuki"), a button ("Check more") or a quality ("1080p", "Auto") is not.
+     */
+    static boolean audioLabel(String label) {
+        if (audioWords == null) {
+            java.util.Set<String> w = new java.util.HashSet<>(java.util.Arrays.asList("sub", "subs", "subbed", "dub", "dubs", "dubbed", "raw",
+                "original", "multi", "dual", "softsub", "hardsub"));
+            for (String two : Locale.getISOLanguages()) {
+                Locale l = new Locale(two);
+                for (String n : new String[]{l.getDisplayLanguage(Locale.ENGLISH), l.getDisplayLanguage(l)}) if (n.length() > 3) w.add(n.toLowerCase(Locale.ROOT));
+            }
+            audioWords = w;
+        }
+        for (String word : label.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{M}]+")) if (audioWords.contains(word)) return true;
+        return false;
+    }
+
     /** The body of a GET; HTTP 202 (an addon still working on the file) is a RetryLaterException, any other failure an IOException. */
     static InputStream openDownload(java.net.HttpURLConnection connection) throws IOException {
         try {

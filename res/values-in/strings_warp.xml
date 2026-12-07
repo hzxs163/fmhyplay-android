@@ -5,4 +5,6 @@
     <string name="warp_dns_auto">Otomatis</string>
     <string name="warp_dns_save">Simpan</string>
     <string name="warp_dns_msg">Tempat WARP mencari Cloudflare. Alamat DNS penyedia Anda ada di halaman status router. Kosongkan untuk Otomatis (DNS jaringan Anda ditambah DNS publik).</string>
+    <string name="warp_failed_restart">WARP tidak dapat terhubung. Periksa internet Anda, lalu mulai ulang aplikasi.</string>
+    <string name="net_failed_restart">Tidak ada koneksi. Periksa internet Anda, lalu mulai ulang aplikasi.</string>
 </resources>

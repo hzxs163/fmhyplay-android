@@ -1,0 +1,109 @@
+{
+ "meta": {
+  "id": "tt0388629",
+  "imdb_id": "tt0388629",
+  "_tmdbId": "37854",
+  "_malId": "21",
+  "type": "series",
+  "name": "One Piece",
+  "description": "Barely surviving in a barrel after passing through a terrible whirlpool at sea, carefree Monkey D. Luffy ends up aboard a ship under attack by fearsome pirates. Despite being a naive-looking teenager, he is not to be underestimated. Unmatched in battle, Luffy is a pirate himself who resolutely pursues the coveted One Piece treasure and the King of the Pirates title that comes with it.\n\nThe late King of the Pirates, Gol D. Roger, stirred up the world before his death by disclosing the whereabouts of his hoard of riches and daring everyone to obtain it. Ever since then, countless powerful pirates have sailed dangerous seas for the prized One Piece only to never return. Although Luffy lacks a crew and a proper ship, he is endowed with a superhuman ability and an unbreakable spirit that make him not only a formidable adversary but also an inspiration to many.\n\nAs he faces numerous challenges with a big smile on his face, Luffy gathers one-of-a-kind companions to join him in his ambitious endeavor, together embracing perils and wonders on their once-in-a-lifetime adventure.\n\n[Written by MAL Rewrite]",
+  "poster": "https://cdn.myanimelist.net/images/anime/1244/138851l.jpg",
+  "background": "https://cdn.myanimelist.net/images/anime/1244/138851l.jpg",
+  "releaseInfo": "1999-",
+  "imdbRating": "9",
+  "genres": [
+   "Action",
+   "Adventure",
+   "Fantasy"
+  ],
+  "videos": [
+   {
+    "id": "tt0388629:1:1",
+    "title": "I'm Luffy! The Man Who's Gonna Be King of the Pirates!",
+    "season": 1,
+    "episode": 1,
+    "released": "1999-10-20T11:00:00.000Z",
+    "thumbnail": "https://image.tmdb.org/t/p/w500/jQFsHzYKQDxvIpX42PqszYUmpn5.jpg",
+    "available": true,
+    "overview": "A group of pirates lead by Alvida plunder a ship, only to find a barrel which contains a strange boy named Luffy. Luffy is on a mission to find the legendary treasure \"One Piece\" and he befriends the ship's cabin-boy, Coby, who actually wants to become a marine officer. Luffy defeats Alvida and the two journey on in search of crewmates.",
+    "isFiller": false,
+    "isRecap": false,
+    "runtime": "24min",
+    "imdb_id": "tt0388629",
+    "imdbSeason": 1,
+    "imdbEpisode": 1,
+    "isMixedFiller": false
+   },
+   {
+    "id": "tt0388629:1:2",
+    "title": "Enter the Great Swordsman! Pirate Hunter Roronoa Zoro!",
+    "season": 1,
+    "episode": 2,
+    "released": "1999-11-17T11:00:00.000Z",
+    "thumbnail": "https://image.tmdb.org/t/p/w500/him2IAMOhTToCMGwCzBxHCD9cPf.jpg",
+    "available": true,
+    "overview": "Luffy and Coby arrive at Shell Island, a Marine base. They meet the bounty hunter Roronoa Zoro, held under arrest by the infamous marine, Captain Morgan, and his son Helmeppo.",
+    "isFiller": false,
+    "isRecap": false,
+    "runtime": "24min",
+    "imdb_id": "tt0388629",
+    "imdbSeason": 1,
+    "imdbEpisode": 2,
+    "isMixedFiller": false
+   },
+   {
+    "id": "tt0388629:23:23",
+    "title": "One Do-or-Die Second - Gaban vs. the Knights of God",
+    "season": 1,
+    "episode": 1179,
+    "released": "2026-09-20T11:00:00.000Z",
+    "thumbnail": "https://image.tmdb.org/t/p/w500/v4guMMGl5Oj8cjvhFRV6RVbqp9w.jpg",
+    "available": true,
+    "overview": "Scopper Gaban, the Pirate King's Left Arm, appears before the captured and immobilized Straw Hats, launching a counteroffensive against the Knights of God. Gunko, however, uncovers his weakness.",
+    "isFiller": false,
+    "isRecap": false,
+    "runtime": "24min",
+    "imdb_id": "tt0388629",
+    "imdbSeason": 23,
+    "imdbEpisode": 23
+   },
+   {
+    "id": "tt0388629:23:24",
+    "title": "Elbaph in Despair: Diabolical Covenant, \"Domi Reversi\"",
+    "season": 1,
+    "episode": 1180,
+    "released": "2026-09-27T11:00:00.000Z",
+    "thumbnail": "https://image.tmdb.org/t/p/w500/dLPMULo2Vz6IRjO92pTqu5GyqR2.jpg",
+    "available": true,
+    "overview": "Filled with rage, Dorry, Brogy, and their fellow Giants charge at the Knights of God. However, blocked by their dark powers, the Giants are unable to go rescue the children. Nami and the others remain captive, while Luffy and his group are completely unaware in the Underworld. Elbaph is plunged into an absolute crisis.",
+    "isFiller": false,
+    "isRecap": false,
+    "runtime": "24min",
+    "imdb_id": "tt0388629",
+    "imdbSeason": 23,
+    "imdbEpisode": 24
+   }
+  ],
+  "app_extras": {
+   "cast": [
+    {
+     "name": "Cho",
+     "character": "Brook",
+     "photo": "https://cdn.myanimelist.net/images/voiceactors/1/93428.jpg?s=45fb21e4dc0eec3c5c692d56b7afcb4e"
+    },
+    {
+     "name": "Yao Kazuki",
+     "character": "Franky",
+     "photo": "https://cdn.myanimelist.net/images/voiceactors/2/34103.jpg?s=f227dded0d9d87bdccc5e458dd046359"
+    }
+   ],
+   "certifications": {
+    "US": "TV-14",
+    "IN": "U/A 13+"
+   },
+   "certification": "TV-14"
+  },
+  "status": "Currently Airing",
+  "logo": "https://artworks.thetvdb.com/banners/v4/series/81797/clearlogo/611b5e0f0f8e2.png"
+ }
+}

@@ -19,7 +19,32 @@ public class App extends Application {
     static final Handler main = new Handler(Looper.getMainLooper());
     static final ExecutorService io = Executors.newFixedThreadPool(4);
     static boolean tv;
+    /** Running inside AnantPlay for Mac (the Mac.apk runtime names its device "macapk"). */
+    static final boolean mac = "macapk".equals(android.os.Build.DEVICE);
     static String flavor = "";   // "tv" or "android": which APK this is (updates fetch the same one)
+
+    static long lostAt = -30000;   // the last "restart the app" toast
+
+    /**
+     * A page or list did not load: when the internet itself is out (Cloudflare unreachable, straight and through WARP), a toast asks
+     * to check it and restart the app. A dead site says nothing here.
+     */
+    static void checkConnection() {
+        io.execute(() -> {
+            try { Warp.openPublic("https://www.cloudflare.com/cdn-cgi/trace", 5000, 5000).close(); }
+            catch (java.io.IOException e) { connectionLost(R.string.net_failed_restart); }
+        });
+    }
+
+    /** One long toast asking to restart the app, at most every 30 s (everything fails at once when the connection goes). */
+    static void connectionLost(int msg) {
+        main.post(() -> {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lostAt < 30000) return;
+            lostAt = now;
+            android.widget.Toast.makeText(app, t(msg), android.widget.Toast.LENGTH_LONG).show();
+        });
+    }
 
     /** UI text in the phone's or TV's language (res/values-xx/strings_*.xml, English otherwise), with format arguments. */
     static String t(int id, Object... args) { return args.length == 0 ? app.getString(id) : app.getString(id, args); }
@@ -68,7 +93,8 @@ public class App extends Application {
         // Phones and tablets (touchscreen, not in TV mode) are never "tv", whichever APK was installed
         boolean looksLikeTv = getSystemService(UiModeManager.class).getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION
             || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
-        tv = !flavor.equals("android") && looksLikeTv;
+        // Mac and Windows (big landscape screen, keyboard and mouse) get the TV layout too
+        tv = !flavor.equals("android") && (looksLikeTv || mac);
 
         // WebLock kept one locked URL; carry it over as a favorite
         String old = getSharedPreferences("weblock", MODE_PRIVATE).getString("url", null);

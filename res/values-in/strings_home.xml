@@ -242,4 +242,12 @@
     <string name="subs_subsource">Kunci Subsource</string>
     <string name="subs_subsource_help">Kunci gratis milikmu dari subsource.net (Dashboard, API): subtitle Subsource ikut dicari. Kosong = mati.</string>
     <string name="subs_key_added">Ditambahkan</string>
+    <string name="home_live_now">Sedang tayang</string>
+    <string name="home_coming_up">Segera tayang</string>
+    <string name="home_live_badge">LIVE</string>
+    <string name="home_event_sites">%1$d situs</string>
+    <string name="home_sports_channels">Saluran olahraga</string>
+    <string name="aio_help">Tautan AIOMetadata milik Anda (dari halaman Configure-nya): halaman judul memakai gambar, logo, pemeran, dan rating usianya, dan Beranda menampilkan katalognya. Kosong: pengaturan publik bawaan aplikasi.</string>
+    <string name="aio_bad">Tautan ini tidak bisa dipakai. Tempel tautan manifest yang diberikan AIOMetadata setelah Anda menyimpan pengaturan.</string>
+    <string name="aio_default">Bawaan</string>
 </resources>

@@ -18,11 +18,11 @@
     <string name="web_download_failed">下载失败：%1$s</string>
     <string name="web_saved">已将 %1$s 保存到“下载”文件夹</string>
     <string name="web_reload">重新加载</string>
-    <string name="web_play_native">在 FMHYPlayer 中播放</string>
-    <string name="web_native_auto">FMHYPlayer：自动（视频开始播放时切换）</string>
-    <string name="web_native_off">FMHYPlayer：关闭</string>
-    <string name="web_native_off_toast">FMHYPlayer 已关闭</string>
-    <string name="web_native_on_toast">FMHYPlayer 已开启</string>
+    <string name="web_play_native">在 AnantPlayer 中播放</string>
+    <string name="web_native_auto">AnantPlayer：自动（视频开始播放时切换）</string>
+    <string name="web_native_off">AnantPlayer：关闭</string>
+    <string name="web_native_off_toast">AnantPlayer 已关闭</string>
+    <string name="web_native_on_toast">AnantPlayer 已开启</string>
     <string name="web_use_warp">对 %1$s 使用 WARP</string>
     <string name="web_no_warp">对 %1$s 不使用 WARP</string>
     <string name="web_warp_on_site">此站点已开启 WARP</string>
@@ -136,4 +136,10 @@
     <string name="iptv_restore_all">全部恢复（%1$d）</string>
     <string name="iptv_restored">%1$s 已回到列表</string>
     <string name="iptv_restored_all">%1$d 个频道已回到列表</string>
+    <string name="title_resume_on">在 %1$s 继续 · %2$s</string>
+    <string name="title_resume_ep_on">在 %2$s 继续 %1$s</string>
+    <string name="title_restart">重新播放</string>
+    <string name="title_move">移动</string>
+    <string name="title_move_tv">左右键移动，OK 键放置</string>
+    <string name="title_move_phone">点按要插到它前面的站点</string>
 </resources>

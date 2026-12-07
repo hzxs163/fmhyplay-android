@@ -242,4 +242,12 @@
     <string name="subs_subsource">Subsource की</string>
     <string name="subs_subsource_help">subsource.net (Dashboard, API) से अपनी मुफ़्त की: Subsource के सबटाइटल भी खोज में आएँगे। खाली = बंद।</string>
     <string name="subs_key_added">जोड़ी गई</string>
+    <string name="home_live_now">अभी लाइव</string>
+    <string name="home_coming_up">आगे आने वाले</string>
+    <string name="home_live_badge">लाइव</string>
+    <string name="home_event_sites">%1$d साइटें</string>
+    <string name="home_sports_channels">खेल चैनल</string>
+    <string name="aio_help">आपका अपना AIOMetadata लिंक (उसके Configure पेज से): टाइटल पेज पर उसकी तस्वीरें, लोगो, कलाकार और आयु रेटिंग, और होम पर उसके कैटलॉग दिखेंगे। खाली: ऐप का अपना सार्वजनिक सेटअप।</string>
+    <string name="aio_bad">यह लिंक काम नहीं कर रहा। अपनी सेटिंग सेव करने के बाद AIOMetadata ने जो manifest लिंक दिया था, उसे पेस्ट करें।</string>
+    <string name="aio_default">इन-बिल्ट</string>
 </resources>

@@ -30,6 +30,8 @@
     <string name="player_restart">Reproducir desde el inicio</string>
     <string name="player_portrait">Vertical</string>
     <string name="player_full_screen">Pantalla completa</string>
+    <string name="player_exit_full_screen">Salir de pantalla completa</string>
+    <string name="player_full_screen_failed">La pantalla completa necesita el instalador más reciente de AnantPlay</string>
     <string name="player_subs_file">Subtítulos %1$d (%2$s)</string>
     <string name="player_channel_offline">El canal está fuera de línea (%1$s)</string>
     <string name="player_cant_play">AnantPlayer no pudo reproducir esto (%1$s), volviendo a la página</string>
@@ -111,6 +113,7 @@
     <string name="player_no_subs_lang">No hay subtítulos en %1$s para esto</string>
     <string name="player_subs_failed">No se pudo cargar el archivo de subtítulos</string>
     <string name="player_subs_synced">Subtítulos sincronizados (%1$s)</string>
+    <string name="player_subs_syncing">Sincronizando subtítulos…</string>
     <string name="player_skipped_intro">Intro saltada</string>
     <string name="player_skipped_recap">Resumen saltado</string>
     <string name="player_play">Reproducir</string>
@@ -131,4 +134,5 @@
     <string name="cast_ask_always">Permitir siempre</string>
     <string name="cast_ask_decline">Rechazar</string>
     <string name="cast_declined">La TV lo rechazó</string>
+    <string name="player_reconnecting">Reconectando… (%1$d de %2$d)</string>
 </resources>

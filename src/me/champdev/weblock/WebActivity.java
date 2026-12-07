@@ -122,11 +122,13 @@ public class WebActivity extends Activity {
         + "const og=m('og:image')||m('twitter:image');if(og&&/tmdb/.test(og)&&!/tmdb/.test(img))img=og;"
         + "return JSON.stringify({title:document.title||m('og:title'),image:img||og})})()";
 
+    // A picture quality ("1080p Full HD", "4K", "Auto"), never an audio language
+
     WebView web;
     ProgressBar progress;
     TextView status;
     String site, siteUrl;
-    volatile String lastClicked, lastPoster;
+    volatile String lastClicked, lastPoster, pagePoster;
     volatile long lastPosterAt;
     volatile long lastClickedAt;
     ValueCallback<Uri[]> fileCb;
@@ -176,7 +178,7 @@ public class WebActivity extends Activity {
             String name = getIntent().getStringExtra("name"), poster = getIntent().getStringExtra("poster");
             if (!History.isTmdb(image) && name != null && poster != null && poster.startsWith("http")
                 && History.same(History.titleOf(o.optString("title"), site)).equals(History.same(name))) image = poster;
-            History.record(site, siteUrl, web.getUrl(), o.optString("title"), image);
+            pagePoster = image;   // for Continue watching, which the player fills once it plays (a page alone, or an error page, is not watching)
         } catch (Exception ignored) { }
     });
 
@@ -397,13 +399,13 @@ public class WebActivity extends Activity {
         // Anything the app drives from the start (the title's own page, a search for it, an episode) is behind the backdrop from the first frame
         if (playAfterLoad || pendingQuery != null || (show != null && show.series() && getIntent().getIntExtra("episode", 0) > 0))
             step(App.t(Warp.state == Warp.State.CONNECTING ? R.string.web_connecting_warp : R.string.web_step_loading), null);
-        if (!App.tv) addHomeButton(root);   // top right, where the player has it too; a TV has Menu, Back to home
+        if (!App.tv || App.mac) addHomeButton(root);   // top right, where the player has it too; a TV has Menu, Back to home (a PC's mouse needs the button)
         setContentView(root);
         // 90/120 Hz phones would repaint an animated page twice as often for no visible gain: ask for 60 (less heat)
         android.view.WindowManager.LayoutParams wp = getWindow().getAttributes();
         wp.preferredRefreshRate = 60f;
         getWindow().setAttributes(wp);
-        if (App.tv) pointer = new Pointer(this, new Pointer.Host() {
+        if (App.tv && !App.mac) pointer = new Pointer(this, new Pointer.Host() {   // not on a PC: it has its own mouse pointer
             @Override public View target() { return fullscreen != null ? fullscreen : web; }
             @Override public WebView web() { return web; }
             @Override public boolean deliver(KeyEvent e) { return WebActivity.super.dispatchKeyEvent(e); }
@@ -506,6 +508,7 @@ public class WebActivity extends Activity {
             @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
                 if (!r.isForMainFrame() || String.valueOf(e.getDescription()).contains("ERR_ABORTED")) return;
                 pageError = true;   // the error page that follows is "finished" too: it is not the page to press play on
+                App.checkConnection();   // the internet itself may be out: then a toast says so
                 if (opening != null && opening.getVisibility() == View.VISIBLE) fail(sorry());
             }
 
@@ -578,7 +581,8 @@ public class WebActivity extends Activity {
     // Hand the stream over, but let the server scan finish first (it needs the page awake; the player pauses it), at most 3 s (a Servers menu takes a second to open)
     void onStream() {
         if (!resumed || isFinishing()) return;
-        if (!App.prefs.getBoolean("native", true)) { hideOpening(); web.evaluateJavascript(CHIP, null); return; }
+        Sniffer.Hit hit = sniffer.best();
+        if (!App.prefs.getBoolean("native", true) || hit != null && pageOnly(hit.url) || String.valueOf(web.getUrl()).equals(backAt)) { hideOpening(); web.evaluateJavascript(CHIP, null); return; }
         if (holdForEpisode) return;   // picking the episode on the page: its stream comes next
         step("done", App.t(R.string.web_step_done), sorry());   // the stream is found: the player is next
         if (scanDone) playNative(); else { handoffWaiting = true; App.main.postDelayed(waitedHandoff, 3000); }
@@ -586,8 +590,28 @@ public class WebActivity extends Activity {
 
     // (not Handler.hasCallbacks: it needs Android 10 and the app runs on 8 and 9)
     volatile boolean handoffWaiting;
+    String backAt;   // the page Back from the player came to: a stream it starts after that waits for the AnantPlayer button
     int scanGen, listsGen;   // the newest scan asked for, and the scan the Servers / Quality lists come from
     final Runnable waitedHandoff = () -> { handoffWaiting = false; if (resumed && !isFinishing() && !holdForEpisode && sniffer.best() != null) playNative(); };
+
+    /**
+     * Stream hosts that let only their own page play (a server that answers a browser and refuses any other player, or video packed
+     * in a way this version cannot read): never handed over by itself. Kept per app version: the next one may have learned to play it.
+     */
+    static boolean pageOnly(String url) {
+        return App.prefs.getStringSet("pageOnly", java.util.Collections.<String>emptySet()).contains(pageKey(url));
+    }
+
+    static String pageKey(String url) {
+        return Uri.parse(url).getHost() + "@" + Update.installed();
+    }
+
+    /** Remember (or forget, once it played in the app's player) that a stream's host is for its own page only. */
+    static void pageOnly(String url, boolean on) {
+        java.util.Set<String> hosts = new java.util.HashSet<>(App.prefs.getStringSet("pageOnly", java.util.Collections.<String>emptySet()));
+        hosts.removeIf(h -> !h.endsWith("@" + Update.installed()));   // what an older version could not play
+        if (on ? hosts.add(pageKey(url)) : hosts.remove(pageKey(url))) App.prefs.edit().putStringSet("pageOnly", hosts).apply();
+    }
 
     void playNative() {
         Sniffer.Hit h = sniffer.lastSeen();   // also the stream held back by a switch that did not happen
@@ -608,11 +632,13 @@ public class WebActivity extends Activity {
         // Keep the page's own player quiet underneath
         web.evaluateJavascript("postMessage({fp:'pause',hold:1},'*');document.querySelectorAll('video,audio').forEach(m=>m.pause());var c=document.getElementById('fp-native');c&&c.remove()", null);
         Intent in = getIntent();
-        startActivityForResult(PlayerActivity.open(this, h.url, h.dash, hd, sniffer.subtitles(), String.valueOf(web.getTitle()))
+        startActivityForResult(PlayerActivity.open(this, h.url, h.dash, hd, sniffer.subtitles(), String.valueOf(web.getTitle())).putExtra("subLabels", new org.json.JSONObject(sniffer.subLabels).toString())
             .putExtra("pageTitle", String.valueOf(web.getTitle())).putExtra("pageUrl", String.valueOf(web.getUrl())).putExtra("site", site)
-            .putExtra("siteUrl", siteUrl).putExtra("image", lastPoster)
+            .putExtra("siteUrl", siteUrl).putExtra("image", pagePoster == null || pagePoster.isEmpty() ? lastPoster : pagePoster).putExtra("live", in.getBooleanExtra("live", false))
             .putExtra("imdb", in.getStringExtra("imdb")).putExtra("series", in.getBooleanExtra("series", false))
+            .putExtra("tmdb", in.getStringExtra("tmdb")).putExtra("anime", in.getBooleanExtra("anime", false)).putExtra("fromStart", in.getBooleanExtra("fromStart", false))
             .putExtra("season", in.getIntExtra("season", 0)).putExtra("episode", in.getIntExtra("episode", 0)), REQ_PLAY);
+        in.removeExtra("fromStart");   // Restart was for the first play: a server or quality switch carries on from where it is
     }
 
     /** The Sub / Dub (or language) picked in the player's Servers list is remembered per site and used on the next pages. */
@@ -863,11 +889,17 @@ public class WebActivity extends Activity {
                         for (int i = 0; i < a.length(); i++) {
                             JSONObject o = a.getJSONObject(i);
                             String kind = o.optString("kind");
+                            if ("a".equals(kind) && !SubFetch.audioLabel(o.getString("label"))) continue;   // a server, button or quality read as a language
                             ("q".equals(kind) ? qualities : "a".equals(kind) ? audios : servers).put(o.getString("k"), new String[]{o.getString("label"), o.optBoolean("on") ? "1" : ""});
                         }
                     } catch (Exception ignored) { }
                 });
             } catch (Exception ignored) { }
+        }
+
+        // A frame's player has a subtitle file it has not downloaded (a <track>, its settings): offered like one it did (issue #37)
+        @JavascriptInterface public void subtitle(String url, String label, String page) {
+            if (url.matches("(?i)https?://.+")) sniffer.subtitle(url, label);
         }
 
         // A frame saw a playlist go by (found by its content): treat it like a .m3u8 / .mpd request
@@ -1010,12 +1042,21 @@ public class WebActivity extends Activity {
         if (req == REQ_PLAY) {
             // Back from the player: offer the way back (a server switch keeps the page going, it is about to load the new stream)
             // The episode the catalog opened may not be the one picked on the site from here on
+            // Back, not a server or episode asked for: the page's player wakes and often loads another stream (its fallback), which
+            // must not open the player again. The next page, or the AnantPlayer button, hands over as before
+            backAt = res != PlayerActivity.RESULT_FAILED && pendingServer == null && pendingEpisode == null ? String.valueOf(web.getUrl()) : null;
             if (pendingEpisode == null) {
                 getIntent().removeExtra("season");
                 getIntent().removeExtra("episode");
             }
             web.evaluateJavascript(CHIP, null);
-            if (pendingServer == null) web.evaluateJavascript("postMessage({fp:'pause'},'*')", null);
+            if (res == PlayerActivity.RESULT_FAILED) {
+                // The player could not play it: the site's own player carries on (it was held still for ours), and a stream whose
+                // server refused ours is left to the page from now on
+                Sniffer.Hit h = sniffer.lastSeen();
+                if (h != null && data != null && data.getBooleanExtra("refused", false)) pageOnly(h.url, true);
+                web.evaluateJavascript("postMessage({fp:'play'},'*')", null);
+            } else if (pendingServer == null) web.evaluateJavascript("postMessage({fp:'pause'},'*')", null);
             return;
         }
         if (req != REQ_FILE || fileCb == null) return;
@@ -1095,6 +1136,7 @@ public class WebActivity extends Activity {
             toast(App.t(R.string.web_cf_blocked, key));
             Warp.route(false, v::reload);
         } else if (title.startsWith("Just a moment")) {
+            Sites.markCloudflare(siteUrl);   // listed last from now on
             toast(App.t(App.tv ? R.string.web_cf_check_tv : R.string.web_cf_check));
         }
     }

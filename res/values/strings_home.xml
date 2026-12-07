@@ -255,4 +255,12 @@ Sites and channels from the sources you add. Titles and posters from Cinemeta."<
     <string name="subs_subsource">Subsource key</string>
     <string name="subs_subsource_help">Your own free key from subsource.net (Dashboard, API): Subsource\'s subtitles join the search. Empty = off.</string>
     <string name="subs_key_added">Added</string>
+    <string name="home_live_now">Live now</string>
+    <string name="home_coming_up">Coming up</string>
+    <string name="home_live_badge">LIVE</string>
+    <string name="home_event_sites">%1$d sites</string>
+    <string name="home_sports_channels">Sports channels</string>
+    <string name="aio_help">Your own AIOMetadata link (from its Configure page): title pages get its pictures, logo, cast and age rating, and Home gets its catalogs. Empty: the app\'s own public setup.</string>
+    <string name="aio_bad">Could not use this link. Paste the manifest link AIOMetadata gave you after saving your setup.</string>
+    <string name="aio_default">Built-in</string>
 </resources>

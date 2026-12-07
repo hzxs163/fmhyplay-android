@@ -33,4 +33,7 @@
     <string name="sources_notice_title">FMHYPlay 已更名为 AnantPlay</string>
     <string name="sources_notice_msg">站点和频道现在来自你在“设置 → 源”里挑选的源。你原有的已自动添加。</string>
     <string name="sources_notice_open">打开“源”</string>
+    <string name="sources_type_events">赛事</string>
+    <string name="sources_bad_link">这不是网址：需要站点名称，例如 example.com</string>
+    <string name="sources_not_index">此链接没有源列表（或无法访问）。请检查链接</string>
 </resources>

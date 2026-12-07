@@ -18,7 +18,7 @@
   <a href="https://github.com/AnantPlay/android/releases/latest">Download</a> ·
   <a href="https://anantplay.github.io/android/">Documentation</a> ·
   <a href="https://anantplay.github.io/android/guide.html">User guide</a> ·
-  <a href="https://buymeacoffee.com/rohit267">Support</a>
+  <a href="https://ko-fi.com/champdev">Support</a>
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
 
 ## What it does
 
-- Plays the stream a site starts in a hardware-accelerated player, with the site's servers, qualities, episodes and Sub / Dub as player buttons
+- Plays the stream a site starts in a hardware-accelerated player, with the site's servers, qualities, episodes and languages (Sub / Dub on anime) as player buttons
 - Works with a TV remote and with touch; blocks ads and pop-ups
 - Resumes where you stopped on any site, skips intros, finds subtitles in any language
 - Downloads movies and episodes (HLS and DASH) as seekable MP4 files
@@ -57,7 +57,7 @@ Details in the [build guide](https://anantplay.github.io/android/build.html).
 
 ## Support
 
-AnantPlay is free and made in spare time. If it is useful to you: [Buy me a coffee](https://buymeacoffee.com/rohit267) or [PayPal](https://paypal.me/champdev).
+AnantPlay is free and made in spare time. If it is useful to you: [support it on Ko-fi](https://ko-fi.com/champdev).
 
 ## Legal
 

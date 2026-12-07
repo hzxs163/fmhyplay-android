@@ -488,8 +488,7 @@ final class Iptv {
                 if (!adult && dot >= 0) c.country = country(id.substring(dot + 1).replaceAll("@.*", ""));
                 String group = adult ? ADULT_NAME : attr(line, "group-title");
                 c.group = attr(line, "group-title");
-                if (!group.isEmpty()) c.cats = group.split(";");
-                if (c.cats[0].equals("Undefined")) c.cats = new String[]{"Other"};
+                if (!group.isEmpty()) c.cats = merged(group.split(";"));
             } else if (c != null && line.startsWith("#EXTVLCOPT:")) {
                 if (line.contains("http-referrer=")) c.ref = line.substring(line.indexOf("http-referrer=") + 14);
                 else if (line.contains("http-user-agent=")) c.ua = line.substring(line.indexOf("http-user-agent=") + 16);
@@ -602,8 +601,24 @@ final class Iptv {
     }
 
     /** What people look for first: movies, TV, kids, then information; the rest after these by size. */
-    static final List<String> CATEGORY_ORDER = java.util.Arrays.asList("Movies", "Series", "Entertainment", "General", "Kids", "Animation", "Family",
-        "News", "Documentary", "Education", "Science", "Sports", "Music", "Comedy", "Lifestyle", "Cooking", "Travel", "Culture", "Classic");
+    static final List<String> CATEGORY_ORDER = java.util.Arrays.asList("Movies", "Series", "Entertainment", "Kids", "News", "Documentary", "Sports",
+        "Music", "Lifestyle");
+
+    /** Categories that are one thing to look for, under the first name (iptv-org's 28 and the ones playlists use alike): Animation and Family are Kids, General is Entertainment. */
+    static final Map<String, String> MERGE = new java.util.HashMap<>();
+    static {
+        String[][] groups = {{"Kids", "Animation", "Family", "Cartoons", "Children"}, {"Entertainment", "General", "Comedy", "Classic", "Culture", "Public"},
+            {"News", "Weather", "Business", "Legislative"}, {"Documentary", "Science", "Education"},
+            {"Lifestyle", "Cooking", "Travel", "Outdoor", "Relax", "Auto"}, {"Other", "Undefined", "Interactive"}};
+        for (String[] g : groups) for (String k : g) MERGE.put(k.toLowerCase(Locale.ROOT), g[0]);
+    }
+
+    /** A channel's categories folded (MERGE), each once, in its order. */
+    static String[] merged(String[] cats) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        for (String c : cats) if (!c.trim().isEmpty()) out.add(MERGE.getOrDefault(c.trim().toLowerCase(Locale.ROOT), c.trim()));
+        return out.isEmpty() ? new String[]{"Other"} : out.toArray(new String[0]);
+    }
 
     /** Sorts category keys: CATEGORY_ORDER first, then the rest by how many channels (`size`) they have. */
     static java.util.Comparator<String> categoryRank(java.util.function.ToIntFunction<String> size) {
@@ -685,7 +700,7 @@ final class Iptv {
                 c.ref = o.optString("ref");
                 c.country = o.optString("country");
                 c.adult = o.optBoolean("adult");
-                c.cats = o.optString("cats", "Other").split(";");
+                c.cats = merged(o.optString("cats", "Other").split(";"));   // saved before categories were merged: folded the same way
                 if (c.adult && !adultOn()) continue;
                 out.add(c);
             }

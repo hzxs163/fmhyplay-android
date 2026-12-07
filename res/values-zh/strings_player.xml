@@ -34,7 +34,7 @@
     <string name="player_full_screen">全屏</string>
     <string name="player_subs_file">字幕 %1$d（%2$s）</string>
     <string name="player_channel_offline">频道离线（%1$s）</string>
-    <string name="player_cant_play">FMHYPlayer 无法播放此内容（%1$s），返回原页面</string>
+    <string name="player_cant_play">AnantPlayer 无法播放此内容（%1$s），返回原页面</string>
     <string name="player_resumed_at">已从 %1$s 续播</string>
     <string name="player_live">直播</string>
     <string name="player_no_servers">本页未找到线路列表</string>
@@ -90,9 +90,9 @@
     <string name="cast_channel">投屏</string>
     <string name="cast_ready">已准备好接收手机投屏</string>
     <string name="cast_sending_video">正在向电视发送视频</string>
-    <string name="cast_label_app">%1$s - FMHYPlay（推荐）</string>
+    <string name="cast_label_app">%1$s - AnantPlay（推荐）</string>
     <string name="cast_label_chromecast">%1$s - Chromecast</string>
-    <string name="cast_blocked">电视未能打开。请在电视上打开 FMHYPlay，进入设置，选择“投屏到本电视”并允许</string>
+    <string name="cast_blocked">电视未能打开。请在电视上打开 AnantPlay，进入设置，选择“投屏到本电视”并允许</string>
     <string name="cast_tv_cant_open">电视无法打开此视频</string>
     <string name="cast_volume_down">音量 −</string>
     <string name="cast_volume_up">音量 +</string>
@@ -141,4 +141,8 @@
     <string name="cast_ask_decline">拒绝</string>
     <string name="cast_declined">电视已拒绝</string>
     <string name="player_retry_direct">正在改走直连重试…</string>
+    <string name="player_exit_full_screen">退出全屏</string>
+    <string name="player_full_screen_failed">全屏需要安装最新版 AnantPlay</string>
+    <string name="player_subs_syncing">正在同步字幕…</string>
+    <string name="player_reconnecting">正在重连…（%1$d/%2$d）</string>
 </resources>

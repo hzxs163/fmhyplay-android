@@ -242,4 +242,12 @@
     <string name="subs_subsource">Subsource-Schlüssel</string>
     <string name="subs_subsource_help">Dein eigener kostenloser Schlüssel von subsource.net (Dashboard, API): Untertitel von Subsource kommen zur Suche dazu. Leer = aus.</string>
     <string name="subs_key_added">Hinzugefügt</string>
+    <string name="home_live_now">Jetzt live</string>
+    <string name="home_coming_up">Demnächst</string>
+    <string name="home_live_badge">LIVE</string>
+    <string name="home_event_sites">%1$d Seiten</string>
+    <string name="home_sports_channels">Sportsender</string>
+    <string name="aio_help">Dein eigener AIOMetadata-Link (von seiner Configure-Seite): Titelseiten bekommen Bilder, Logo, Besetzung und Altersfreigabe von dort, die Startseite seine Kataloge. Leer: die öffentliche Einrichtung der App.</string>
+    <string name="aio_bad">Dieser Link funktioniert nicht. Füge den Manifest-Link ein, den AIOMetadata nach dem Speichern deiner Einstellungen anzeigt.</string>
+    <string name="aio_default">Eingebaut</string>
 </resources>

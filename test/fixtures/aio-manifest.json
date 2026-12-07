@@ -1,0 +1,172 @@
+{
+ "id": "aio-metadata",
+ "version": "4.2.3",
+ "logo": "https://aiometadata.elfhosted.com/logo.png",
+ "background": "https://aiometadata.elfhosted.com/background.png",
+ "name": "AIOMetadata  | ElfHosted",
+ "description": "A metadata addon for power users. AIOMetadata uses TMDB, TVDB, TVMaze, MyAnimeList, IMDB and Fanart.tv to provide accurate data for movies, series, and anime. You choose the source.",
+ "resources": [
+  "catalog",
+  "meta"
+ ],
+ "types": [
+  "movie",
+  "series",
+  "anime.movie",
+  "anime.series",
+  "anime",
+  "Trakt",
+  "collection",
+  "person"
+ ],
+ "idPrefixes": [
+  "tmdb:",
+  "tt",
+  "tvdb:",
+  "mal:",
+  "tvmaze:",
+  "kitsu:",
+  "anidb:",
+  "anilist:",
+  "tvdbc:",
+  "upnext_",
+  "unwatched_",
+  "mdblist_upnext_",
+  "pmdb_resume_",
+  "simkl_upnext_",
+  "aiom.error.",
+  "aiom.collection:"
+ ],
+ "stremioAddonsConfig": {
+  "issuer": "https://stremio-addons.net",
+  "signature": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0..3_iKJ-pKhR-LclfTPxvyag.uY747PgjymdL0OMdZrE7HTOVG-8nNWC-LrlJ5tCXm2i2FioXv_ismzWV0_XsLl0Me9cW9D3xog6d4tSHDY8Pe27mbIylUb61MS4VVqg_sFZXUVon2le-fRFrtmMnIqCF.oyYRDftPN2sohMpDMbMbYg"
+ },
+ "behaviorHints": {
+  "configurable": true,
+  "configurationRequired": false,
+  "newEpisodeNotifications": true
+ },
+ "catalogs": [
+  {
+   "id": "tmdb.top",
+   "type": "movie",
+   "name": "TMDB Popular",
+   "pageSize": 50,
+   "extra": [
+    {
+     "name": "genre",
+     "options": [
+      "Action",
+      "Adventure",
+      "Animation"
+     ],
+     "isRequired": false,
+     "default": "Action"
+    },
+    {
+     "name": "skip"
+    }
+   ],
+   "showInHome": true
+  },
+  {
+   "id": "tmdb.trending",
+   "type": "series",
+   "name": "TMDB Trending",
+   "pageSize": 50,
+   "extra": [
+    {
+     "name": "genre",
+     "options": [
+      "Day",
+      "Week"
+     ],
+     "isRequired": false,
+     "default": "Day"
+    },
+    {
+     "name": "skip"
+    }
+   ],
+   "showInHome": true
+  },
+  {
+   "id": "mal.airing",
+   "type": "anime",
+   "name": "MAL Airing Now",
+   "pageSize": 25,
+   "extra": [
+    {
+     "name": "genre",
+     "options": [
+      "None"
+     ],
+     "isRequired": false,
+     "default": "None"
+    },
+    {
+     "name": "skip"
+    }
+   ],
+   "showInHome": true
+  },
+  {
+   "id": "tmdb.language",
+   "type": "movie",
+   "name": "TMDB By Language",
+   "pageSize": 50,
+   "extra": [
+    {
+     "name": "genre",
+     "options": [
+      "English",
+      "Abkhazian",
+      "Afar"
+     ],
+     "isRequired": true,
+     "default": "English"
+    },
+    {
+     "name": "skip"
+    }
+   ],
+   "showInHome": false
+  },
+  {
+   "id": "search.movie",
+   "type": "movie",
+   "name": "Movies Search",
+   "extra": [
+    {
+     "name": "search",
+     "isRequired": true
+    },
+    {
+     "name": "skip"
+    }
+   ]
+  },
+  {
+   "id": "search.series",
+   "type": "series",
+   "name": "Series Search",
+   "extra": [
+    {
+     "name": "search",
+     "isRequired": true
+    },
+    {
+     "name": "skip"
+    }
+   ]
+  }
+ ],
+ "configVersion": 1796019321424,
+ "language": "en-US",
+ "_debug": {
+  "language": "en-US",
+  "configVersion": 1796019321424,
+  "timestamp": "2026-11-30T06:15:26.976Z"
+ },
+ "_timestamp": 1796019326976
+}

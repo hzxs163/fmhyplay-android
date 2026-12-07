@@ -136,4 +136,10 @@
     <string name="iptv_restore_all">استعادة الكل %1$d</string>
     <string name="iptv_restored">عادت %1$s إلى القوائم</string>
     <string name="iptv_restored_all">عادت %1$s قناة إلى القوائم</string>
+    <string name="title_resume_on">متابعة على %1$s · %2$s</string>
+    <string name="title_resume_ep_on">متابعة %1$s على %2$s</string>
+    <string name="title_restart">من البداية</string>
+    <string name="title_move">نقل</string>
+    <string name="title_move_tv">يسار / يمين للنقل، OK للتثبيت</string>
+    <string name="title_move_phone">اضغط الموقع الذي سيوضع قبله</string>
 </resources>

@@ -5,4 +5,6 @@
     <string name="warp_dns_auto">Automatisch</string>
     <string name="warp_dns_save">Speichern</string>
     <string name="warp_dns_msg">Wo WARP Cloudflare nachschlägt. Die DNS-Adressen deines Anbieters stehen auf der Statusseite des Routers. Leer lassen für Automatisch (DNS deines Netzes plus öffentliche DNS).</string>
+    <string name="warp_failed_restart">WARP konnte keine Verbindung aufbauen. Prüfe dein Internet und starte die App neu.</string>
+    <string name="net_failed_restart">Keine Verbindung. Prüfe dein Internet und starte die App neu.</string>
 </resources>

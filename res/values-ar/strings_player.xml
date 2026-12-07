@@ -30,6 +30,8 @@
     <string name="player_restart">التشغيل من البداية</string>
     <string name="player_portrait">عمودي</string>
     <string name="player_full_screen">ملء الشاشة</string>
+    <string name="player_exit_full_screen">الخروج من ملء الشاشة</string>
+    <string name="player_full_screen_failed">ملء الشاشة يحتاج أحدث مُثبّت لـ AnantPlay</string>
     <string name="player_subs_file">الترجمة %1$d (%2$s)</string>
     <string name="player_channel_offline">القناة غير متصلة (%1$s)</string>
     <string name="player_cant_play">تعذّر على AnantPlayer تشغيل هذا (%1$s)، جارٍ الرجوع إلى الصفحة</string>
@@ -111,6 +113,7 @@
     <string name="player_no_subs_lang">لا توجد ترجمة %1$s لهذا</string>
     <string name="player_subs_failed">تعذّر تحميل ملف الترجمة</string>
     <string name="player_subs_synced">تمت مزامنة الترجمة (%1$s)</string>
+    <string name="player_subs_syncing">جارٍ مزامنة الترجمة…</string>
     <string name="player_skipped_intro">تم تخطي المقدمة</string>
     <string name="player_skipped_recap">تم تخطي الملخص</string>
     <string name="player_play">تشغيل</string>
@@ -131,4 +134,5 @@
     <string name="cast_ask_always">السماح دائمًا</string>
     <string name="cast_ask_decline">رفض</string>
     <string name="cast_declined">رفض التلفزيون</string>
+    <string name="player_reconnecting">إعادة الاتصال… (%1$d من %2$d)</string>
 </resources>

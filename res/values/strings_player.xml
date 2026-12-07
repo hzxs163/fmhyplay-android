@@ -33,6 +33,8 @@
     <string name="player_restart">Restart from the beginning</string>
     <string name="player_portrait">Portrait</string>
     <string name="player_full_screen">Full screen</string>
+    <string name="player_exit_full_screen">Exit full screen</string>
+    <string name="player_full_screen_failed">Full screen needs the latest AnantPlay installer</string>
     <string name="player_subs_file">Subtitles %1$d (%2$s)</string>
     <string name="player_channel_offline">Channel is offline (%1$s)</string>
     <string name="player_cant_play">AnantPlayer could not play this (%1$s), back to the page</string>
@@ -115,6 +117,7 @@
     <string name="player_subs_failed">Could not load the subtitle file</string>
     <string name="player_subs_translating">The subtitle is not ready yet, trying again shortly</string>
     <string name="player_subs_synced">Subtitles synced (%1$s)</string>
+    <string name="player_subs_syncing">Syncing subtitles…</string>
     <string name="player_skipped_intro">Intro skipped</string>
     <string name="player_skipped_recap">Recap skipped</string>
     <string name="player_play">Play</string>
@@ -139,4 +142,5 @@
     <string name="cast_ask_decline">Decline</string>
     <string name="cast_declined">The TV declined</string>
     <string name="player_retry_direct">Trying again without WARP…</string>
+    <string name="player_reconnecting">Reconnecting… (%1$d of %2$d)</string>
 </resources>

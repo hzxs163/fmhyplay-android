@@ -36,13 +36,8 @@ final class Subs {
     static final String[] LANGS = ("ara,ben,bul,chi,hrv,cze,dan,dut,eng,est,fin,fre,ger,ell,guj,heb,hin,hun,ind,ita,jpn,kan,kor,lav,lit,"
         + "may,mal,mar,nor,pan,per,pol,por,pob,rum,rus,scc,sin,slo,slv,spa,swe,tam,tel,tha,tur,ukr,urd,vie").split(",");
 
-    /** The /T spellings Android uses (deu, fra) as OpenSubtitles' /B ones (ger, fre). */
     static String osCode(String iso3) {
-        String c = SubFetch.languageCode(iso3);
-        String[] pairs = {"deu ger", "fra fre", "nld dut", "zho chi", "ces cze", "ron rum", "fas per", "slk slo", "msa may", "srp scc",
-            "sqi alb", "hye arm", "eus baq", "mya bur", "kat geo", "isl ice", "mkd mac", "cym wel", "gre ell"};
-        for (String p : pairs) if (p.startsWith(c + " ")) return p.substring(4);
-        return c;
+        return SubFetch.osCode(iso3);
     }
 
     /** Language list order: the one picked last, the device's, English, then by name. */
@@ -63,18 +58,17 @@ final class Subs {
     };
 
     /**
-     * Files in one language for a movie (season 0) or episode: your subtitle addon's when you set one and it has some (Settings),
-     * else OpenSubtitles' (most downloaded first), TheSubtitleDB's (machine-made ones last), then SubDL's and Subsource's when you
-     * gave a key, asked at once, the same release from two places listed once. The Stremio addon's sample stands in for
-     * OpenSubtitles when it can't be reached. Null when nothing could be asked. Off the main thread.
+     * Files in one language for a movie (season 0) or episode: your subtitle addon's first when you set one (Settings), then
+     * OpenSubtitles' (most downloaded first), TheSubtitleDB's, SubDL's and Subsource's (when you gave a key) taken in turn, one from
+     * each, so every source shows near the top; machine-made ones last. Asked at once; the same release from two places listed once.
+     * The Stremio addon's sample stands in for OpenSubtitles when it can't be reached. Null when nothing could be asked. Off the main thread.
      */
     static List<Sub> search(String imdb, int season, int episode, String lang) {
         String code = osCode(lang);
         String addon = addonUrl();
-        if (!addon.isEmpty()) {
-            List<Sub> custom = find(addon.replaceFirst("/manifest\\.json$", "").replaceFirst("/+$", "") + "/subtitles/", imdb, season, episode, code);
-            if (custom != null && !custom.isEmpty()) return custom;
-        }
+        String addonBase = addon.replaceFirst("/manifest\\.json$", "").replaceFirst("/+$", "") + "/subtitles/";
+        java.util.concurrent.CompletableFuture<List<Sub>> custom = addon.isEmpty() ? null   // asked alongside the others
+            : java.util.concurrent.CompletableFuture.supplyAsync(() -> find(addonBase, imdb, season, episode, code));   // not App.io: this runs on it and waits
         String subdl = key("subdlKey"), subsource = key("subsourceKey");
         List<java.util.concurrent.Callable<List<SubOs.Result>>> asks = new ArrayList<>();
         asks.add(() -> SubOs.search(HTTP, imdb, season, episode, code));
@@ -87,29 +81,36 @@ final class Subs {
         List<Sub> out = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         boolean asked = false;
-        for (List<SubOs.Result> list : answers) {
-            if (list == null) continue;
-            asked = true;
-            for (SubOs.Result r : list) {
-                // ponytail: same release name = same file; two different files of one release name lose one (rare)
-                if (!r.release.isEmpty() && !seen.add(r.release.toLowerCase(Locale.ROOT).replaceFirst("\\.(srt|ass|ssa|vtt|zip)$", ""))) continue;
-                Sub s = new Sub();
-                s.url = r.url;
-                s.lang = r.lang.isEmpty() ? code : SubFetch.languageCode(r.lang);
-                s.release = r.release;
-                s.encoding = r.encoding == null ? "" : r.encoding;
-                s.hearingImpaired = r.hearingImpaired;
-                s.ai = r.ai;
-                s.source = r.source;
-                s.season = season;
-                s.episode = episode;
-                out.add(s);
-            }
+        List<List<SubOs.Result>> turns = new ArrayList<>();
+        for (List<SubOs.Result> list : answers) if (list != null) { asked = true; turns.add(new ArrayList<>(list)); }
+        List<SubOs.Result> mixed = new ArrayList<>();   // one from each source in turn
+        for (boolean any = true; any; ) {
+            any = false;
+            for (List<SubOs.Result> l : turns) if (!l.isEmpty()) { mixed.add(l.remove(0)); any = true; }
+        }
+        mixed.sort((x, y) -> Boolean.compare(x.ai, y.ai));   // stable: machine-made ones last, the turns kept otherwise
+        for (SubOs.Result r : mixed) {
+            // ponytail: same release name = same file; two different files of one release name lose one (rare)
+            if (!r.release.isEmpty() && !seen.add(r.release.toLowerCase(Locale.ROOT).replaceFirst("\\.(srt|ass|ssa|vtt|zip)$", ""))) continue;
+            Sub s = new Sub();
+            s.url = r.url;
+            s.lang = r.lang.isEmpty() ? code : SubFetch.languageCode(r.lang);
+            s.release = r.release;
+            s.encoding = r.encoding == null ? "" : r.encoding;
+            s.hearingImpaired = r.hearingImpaired;
+            s.ai = r.ai;
+            s.source = r.source;
+            s.season = season;
+            s.episode = episode;
+            out.add(s);
         }
         if (answers.get(0) == null) {   // OpenSubtitles down: its Stremio addon's sample instead
             List<Sub> sample = find(BASE, imdb, season, episode, code);
             if (sample != null) { out.addAll(0, sample); asked = true; }
         }
+        List<Sub> mine = null;
+        try { if (custom != null) mine = custom.join(); } catch (RuntimeException e) { android.util.Log.w("Subs", "addon: " + e.getMessage()); }
+        if (mine != null) { out.addAll(0, mine); asked = true; }   // the addon you set comes first
         return asked ? out : null;
     }
 
@@ -230,6 +231,29 @@ final class Subs {
             while (all.length() > 300) all.remove(all.keys().next());
             App.prefs.edit().putString("subTracks", all.toString()).apply();
         } catch (Exception ignored) { }
+    }
+
+    /**
+     * The timing a video's subtitle was lined up to (auto-sync, or Timing in the panel) and which file it belongs to (its address):
+     * when that file comes on again for the video (played again, or a new player after a quality or server change) it is put back
+     * as it was, with no new sync. The newest 300 are kept.
+     */
+    static void rememberTiming(List<String> keys, String sub, long delay, double rate) {
+        try {
+            JSONObject all = new JSONObject(App.prefs.getString("subTiming", "{}"));
+            for (String k : keys) { all.remove(k); all.put(k, new JSONObject().put("sub", sub).put("delay", delay).put("rate", rate)); }
+            while (all.length() > 300) all.remove(all.keys().next());
+            App.prefs.edit().putString("subTiming", all.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** The timing kept for this video when it was for this same file, else null. */
+    static JSONObject rememberedTiming(List<String> keys, String sub) {
+        try {
+            JSONObject all = new JSONObject(App.prefs.getString("subTiming", "{}"));
+            for (String k : keys) { JSONObject o = all.optJSONObject(k); if (o != null && sub.equals(o.optString("sub"))) return o; }
+        } catch (Exception ignored) { }
+        return null;
     }
 
     static void remember(String key, Sub s) {

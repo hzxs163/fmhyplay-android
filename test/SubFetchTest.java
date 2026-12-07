@@ -254,6 +254,14 @@ public class SubFetchTest {
         check("code eng", SubFetch.languageCode("ENG"), "eng");
         check("code en", SubFetch.languageCode("en"), "eng");
         check("code si-LK", SubFetch.languageCode("si-LK"), "sin");
+        check("file by name", SubFetch.fileLanguage("https://cdn.example/subs/77/English.vtt?x=1"), "en");
+        check("file by code", SubFetch.fileLanguage("https://cdn.example/s/ep1_ar.srt"), "ar");
+        check("file by 3 letters", SubFetch.fileLanguage("https://cdn.example/s/ger.vtt"), "de");
+        for (String l : new String[]{"Sub", "Dub", "English", "Hindi BigBang", "English, Japanese, French", "Latin American Spanish", "Japanese (Original)", "हिन्दी"})
+            check("audio: " + l, SubFetch.audioLabel(l), true);
+        for (String l : new String[]{"Tsuki", "Check more", "Check more #2", "1080p", "Auto", "4K", "HD", "Vidora", "Server 1"})
+            check("not audio: " + l, SubFetch.audioLabel(l), false);
+        check("file says nothing", String.valueOf(SubFetch.fileLanguage("https://cdn.example/s/8841-it-was-good/captions.vtt")), "null");
         check("lang ru", SubFetch.forLang("ru").name(), "windows-1251");
         check("code null", SubFetch.languageCode(null), "");
 

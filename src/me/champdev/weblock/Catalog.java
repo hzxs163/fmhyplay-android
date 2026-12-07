@@ -43,6 +43,8 @@ final class Catalog {
         String id = "", type = "movie", name = "", year = "", rating = "", poster = "", background = "", overview = "", runtime = "", genres = "";
         String cast = "", director = "", writer = "", country = "", awards = "", status = "";   // from the detail page
         String trailer = "";   // YouTube id (detail page)
+        String logo = "", age = "";   // AIOMetadata only: the title's logo, the age rating for the viewer's country
+        final List<String[]> people = new ArrayList<>();   // AIOMetadata only: {name, role, photo}
         String released = "";   // "2026-10-02T00:00:00.000Z": cinema release for a movie, first episode for a series
         boolean anime;   // set by search, from Kitsu's anime list
         String tags = "";   // a brand list's groups this title is in, space-separated ("mcu animation")
@@ -59,6 +61,17 @@ final class Catalog {
 
     /** One catalog page. type = movie|series; extra = "" | "genre=Comedy" | "skip=50" | "search=text". Null when offline with nothing cached. */
     static List<Title> list(String type, String extra) {
+        if (extra.startsWith(Aio.ROW)) return Aio.list(extra.substring(Aio.ROW.length()), false);
+        if (extra.startsWith(BRAND)) return brandPage(extra, false);
+        if (extra.startsWith("search=") && Aio.on()) {   // the viewer's own setup first, Cinemeta when it finds nothing
+            List<Title> hit = Aio.search(type, extra);
+            if (hit != null) return hit;
+        }
+        String aio = Aio.forList(type, extra);   // the viewer's setup has this list: from there (age ratings, its pictures); the built-in one when it can't be reached
+        if (aio != null) {
+            List<Title> got = Aio.read(type, extra, false);
+            if (got != null && (!got.isEmpty() || extra.contains("skip="))) return got;   // a later page that is empty: the end of the setup's list
+        }
         if (extra.startsWith("local=")) return local(type, extra.substring(6), false);
         if (extra.startsWith("rank=")) return rank(type, extra.substring(5), false);
         if (extra.startsWith("genre=" + LANG)) return language(type, extra.substring(6 + LANG.length()), false);
@@ -67,7 +80,7 @@ final class Catalog {
         if (extra.startsWith("genre=" + POPULAR_ANIME)) return popularAnime(extra, false);
         if (extra.startsWith("genre=" + NEW)) return extra.contains("skip=") ? new ArrayList<>() : fresh(type, false);   // one page only
         if (extra.startsWith("genre=" + PLATFORM)) {   // one list of about 100 per service and kind, no pages
-            if (extra.contains("skip=")) return new ArrayList<>();
+            if (extra.contains("skip=") || extra.substring(6 + PLATFORM.length()).contains(":")) return new ArrayList<>();   // pages and genres: the setup's only
             String text = get(platformPath(type, extra.substring(6 + PLATFORM.length())), true);
             return text == null ? null : parseList(text, type);
         }
@@ -85,17 +98,26 @@ final class Catalog {
      * first episode. Upcoming titles are left out. `diskOnly`: null unless every page is already cached. Null when offline with nothing cached.
      */
     static List<Title> fresh(String type, boolean diskOnly) {
+        if (Aio.forYear(type, java.time.LocalDate.now().getYear(), 0) != null) {   // the viewer's setup has its year lists: from there
+            List<Title> got = fresh(type, diskOnly, true);
+            if (got != null && !got.isEmpty()) return got;   // empty (nothing out lately there): the built-in list, from disk too
+        }
+        return fresh(type, diskOnly, false);
+    }
+
+    static List<Title> fresh(String type, boolean diskOnly, boolean aio) {
         java.time.LocalDate now = java.time.LocalDate.now();
         long today = now.toEpochDay();
         java.util.Map<String, Title> found = new java.util.LinkedHashMap<>();
         boolean any = false;
         for (int year = now.getYear(); year >= now.minusDays(200).getYear(); year--) {
-            for (int skip = 0; skip < 100; skip += 50) {
-                String path = "/catalog/" + type + "/year/genre=" + year + (skip == 0 ? "" : "&skip=" + skip) + ".json";
+            for (int skip = 0; skip < 100; skip += aio ? 20 : 50) {   // the setup's pages are 20
+                String path = aio ? Aio.forYear(type, year, skip) : "/catalog/" + type + "/year/genre=" + year + (skip == 0 ? "" : "&skip=" + skip) + ".json";
+                if (path == null) continue;   // the setup has no such year
                 String text = diskOnly ? disk(path) : get(path, true);
                 if (text == null) { if (diskOnly) return null; continue; }
                 any = true;
-                for (Title t : parseList(text, type)) if (isNew(t, today)) found.putIfAbsent(t.id, t);
+                for (Title t : aio ? Aio.parse(text, type, App.region()) : parseList(text, type)) if (isNew(t, today)) found.putIfAbsent(t.id, t);
             }
         }
         if (!any) return null;
@@ -265,6 +287,11 @@ final class Catalog {
     static List<Title> language(String type, String rest, boolean diskOnly) {
         try {
             String[] parts = rest.split("&", 2);
+            String aio = Aio.forLanguage(type, parts[0], parts.length > 1 && parts[1].matches("skip=\\d+") ? Integer.parseInt(parts[1].substring(5)) : 0);
+            if (aio != null) {   // the viewer's setup has this language: from there; the built-in list when it can't be reached
+                List<Title> got = Aio.read(aio, diskOnly);
+                if (got != null && !got.isEmpty()) return got;
+            }
             String name = ADDON_NAMES.getOrDefault(parts[0], parts[0]);
             if (name.isEmpty()) {   // an unknown name gets the addon's default list (Iron Man under "Gujarati"): page the scraper's own
                 List<Title> all = rank(type, "all:" + parts[0], diskOnly);
@@ -283,11 +310,12 @@ final class Catalog {
         }
     }
 
-    /** A country's row: the top titles of each of its languages (five at most), taken in turns. Null when none could be read. */
+    /** A country's row: the newest titles of each of its languages (five at most), taken in turns. Null when none could be read. */
     static List<Title> local(String type, String country, boolean diskOnly) {
         String[] langs = languages(country);
+        // only what is new: the scraper's New list of each language (AIOMetadata's and the TMDB addon's are all-time popular)
         List<List<Title>> lists = java.util.Arrays.stream(langs).limit(5).parallel()
-            .map(l -> language(type, l, diskOnly)).collect(java.util.stream.Collectors.toList());
+            .map(l -> rank(type, "new:" + l, diskOnly)).collect(java.util.stream.Collectors.toList());
         java.util.Map<String, Title> out = new java.util.LinkedHashMap<>();
         boolean any = false;
         for (List<Title> l : lists) {
@@ -370,6 +398,13 @@ final class Catalog {
     static final java.util.Map<String, Object[]> memo = new java.util.concurrent.ConcurrentHashMap<>();
 
     static List<Title> fromDisk(String type, String extra) {
+        if (extra.startsWith(Aio.ROW)) return Aio.list(extra.substring(Aio.ROW.length()), true);
+        if (extra.startsWith(BRAND)) return brandPage(extra, true);
+        String aio = Aio.forList(type, extra);
+        if (aio != null) {   // as list(): an empty first page of the setup falls back to the built-in copy
+            List<Title> got = Aio.read(type, extra, true);
+            if (got != null && (!got.isEmpty() || extra.contains("skip="))) return got;
+        }
         if (extra.startsWith("local=")) return local(type, extra.substring(6), true);
         if (extra.startsWith("rank=")) return rank(type, extra.substring(5), true);
         if (extra.startsWith("genre=" + LANG)) return language(type, extra.substring(6 + LANG.length()), true);
@@ -421,30 +456,86 @@ final class Catalog {
         return out;
     }
 
-    /** Fills in the overview, runtime, backdrop and episodes of a title from its detail page. */
+    /**
+     * Fills in the overview, runtime, backdrop and episodes of a title from its detail page. With an AIOMetadata link, that is asked at
+     * the same time and adds its artwork, logo, cast and age rating (see merge); it gets 8 seconds, then the page goes on without it.
+     */
     static void fill(Title t) {
+        java.util.concurrent.Future<Title> aio = Aio.on() ? Aio.lane.submit(() -> Aio.meta(t.type, t.id)) : null;
+        long until = System.currentTimeMillis() + 8000;
         String text = get("/meta/" + t.type + "/" + t.id + ".json", true);
-        if (text == null) return;
-        try {
-            Title full = parse(new JSONObject(text).getJSONObject("meta"), t.type);
-            t.overview = full.overview;
-            t.runtime = full.runtime;
-            t.background = full.background;
-            t.genres = full.genres;
-            t.cast = full.cast;
-            t.director = full.director;
-            t.writer = full.writer;
-            t.country = full.country;
-            t.awards = full.awards;
-            t.status = full.status;
-            t.trailer = full.trailer;
-            if (!full.tmdb.isEmpty()) t.tmdb = full.tmdb;
-            if (!full.year.isEmpty()) t.year = full.year;
-            if (!full.rating.isEmpty()) t.rating = full.rating;
-            t.episodes.clear();
-            t.episodes.addAll(full.episodes);
-            if (!t.anime && t.genres.contains("Animation") && isAnime(t.id)) t.anime = true;   // also a title known only by its page's name (Continue watching)
-        } catch (JSONException ignored) { }
+        Title extra = null;
+        if (aio != null) try {
+            extra = aio.get(Math.max(0, until - System.currentTimeMillis()), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (Exception slowOrFailed) {
+            aio.cancel(false);   // not interrupted: the answer is still cached for the next visit
+        }
+        Title full = null;
+        if (text != null) try { full = parse(new JSONObject(text).getJSONObject("meta"), t.type); } catch (JSONException ignored) { }
+        if (full == null) full = extra;   // Cinemeta down, or it doesn't know the title
+        else if (extra != null) merge(full, extra);
+        if (full == null) return;
+        t.overview = full.overview;
+        t.runtime = full.runtime;
+        t.background = full.background;
+        t.genres = full.genres;
+        t.cast = full.cast;
+        t.director = full.director;
+        t.writer = full.writer;
+        t.country = full.country;
+        t.awards = full.awards;
+        t.status = full.status;
+        t.trailer = full.trailer;
+        if (!full.tmdb.isEmpty()) t.tmdb = full.tmdb;
+        if (!full.year.isEmpty()) t.year = full.year;
+        if (!full.rating.isEmpty()) t.rating = full.rating;
+        t.episodes.clear();
+        t.episodes.addAll(full.episodes);
+        if (!full.logo.isEmpty()) t.logo = full.logo;   // a slow setup (no answer in 8 s) leaves what the list's tile had
+        if (!full.age.isEmpty()) t.age = full.age;
+        if (!full.people.isEmpty()) { t.people.clear(); t.people.addAll(full.people); }
+        if (t.poster.isEmpty() || t.poster.equals("null")) t.poster = full.poster;
+        if (!t.anime && (full.anime || t.genres.contains("Animation") && isAnime(t.id))) t.anime = true;   // also a title known only by its page's name (Continue watching)
+    }
+
+    /**
+     * Cinemeta's data (`base`) with AIOMetadata's on top. Cinemeta keeps its genres (Recs and the genre chips use its names), rating
+     * and awards; the addon's artwork, overview, logo, cast and age rating win. Of the two episode lists the longer is kept (a setup
+     * that takes anime from MAL lists one season only), and the other fills in its missing pictures and overviews.
+     */
+    static void merge(Title base, Title aio) {
+        if (!aio.background.isEmpty()) base.background = aio.background;
+        if (!aio.overview.isEmpty()) base.overview = aio.overview;
+        if (base.poster.isEmpty()) base.poster = aio.poster;
+        base.logo = aio.logo;
+        base.age = aio.age;
+        base.people.addAll(aio.people);
+        base.anime |= aio.anime;
+        if (base.tmdb.isEmpty()) base.tmdb = aio.tmdb;
+        if (base.cast.isEmpty()) base.cast = aio.cast;
+        if (base.director.isEmpty()) base.director = aio.director;
+        if (base.writer.isEmpty()) base.writer = aio.writer;
+        if (base.country.isEmpty()) base.country = aio.country;
+        if (base.status.isEmpty()) base.status = aio.status;
+        if (base.runtime.isEmpty()) base.runtime = aio.runtime;
+        if (base.trailer.isEmpty()) base.trailer = aio.trailer;
+        if (base.year.isEmpty()) base.year = aio.year;
+        if (base.rating.isEmpty()) base.rating = aio.rating;
+        if (base.genres.isEmpty()) base.genres = aio.genres;
+        List<Episode> keep = aio.episodes.size() > base.episodes.size() ? aio.episodes : base.episodes, other = keep == aio.episodes ? base.episodes : aio.episodes;
+        java.util.Map<String, Episode> byNumber = new java.util.HashMap<>();
+        for (Episode e : other) byNumber.put(e.season + ":" + e.number, e);
+        for (Episode e : keep) {
+            Episode o = byNumber.get(e.season + ":" + e.number);
+            if (o == null) continue;
+            if (e.thumb.isEmpty()) e.thumb = o.thumb;
+            if (e.overview.isEmpty()) e.overview = o.overview;
+            if (e.title.isEmpty()) e.title = o.title;
+        }
+        if (keep != base.episodes) {
+            base.episodes.clear();
+            base.episodes.addAll(keep);
+        }
     }
 
     /** The first `max` names of a list, comma separated ("" when there is none). */
@@ -497,8 +588,10 @@ final class Catalog {
         for (int i = 0; videos != null && i < videos.length(); i++) {
             JSONObject v = videos.getJSONObject(i);
             Episode e = new Episode();
-            e.season = v.optInt("season");
-            e.number = v.optInt("episode", v.optInt("number"));
+            // AIOMetadata counts some anime its source's way (One Piece: 1100 in season 1) and gives IMDb's numbers beside them
+            boolean imdb = !v.isNull("imdbSeason") && !v.isNull("imdbEpisode");   // null where the setup could not place it: its own numbers
+            e.season = imdb ? v.optInt("imdbSeason") : v.optInt("season");
+            e.number = imdb ? v.optInt("imdbEpisode") : v.optInt("episode", v.optInt("number"));
             // Season 0 is "Specials" and entries without a number are placeholders
             if (e.season < 1 || e.number < 1) continue;
             e.title = v.optString("name", v.optString("title"));
@@ -535,7 +628,11 @@ final class Catalog {
         try {
             if (f.exists() && System.currentTimeMillis() - f.lastModified() < TTL) return Sites.readAll(new java.io.FileInputStream(f));
             String text = Sites.readAll(Warp.openPublic(path.startsWith("http") ? path : BASE + path, 6000, 20000));   // Kitsu passes a full URL
-            if (keep) try (FileOutputStream out = new FileOutputStream(f)) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
+            if (keep) {   // written beside it, then swapped in: a reader never sees half a file
+                File tmp = new File(f.getPath() + ".tmp" + Thread.currentThread().getId());
+                try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
+                if (!tmp.renameTo(f)) tmp.delete();
+            }
             return text;
         } catch (IOException e) {
             try {
@@ -575,6 +672,33 @@ final class Catalog {
     static String platformPath(String type, String id) {
         String cfg = java.util.Base64.getEncoder().encodeToString((id + "::US:0:0:0:").getBytes(StandardCharsets.UTF_8));
         return PLATFORMS + "/" + cfg.replace("=", "%3D").replace("+", "%2B").replace("/", "%2F") + "/catalog/" + type + "/" + id + ".json";
+    }
+
+    /** A brand's whole list of a kind, 100 to a file (brands/<brand>/<movie|series>-<n>.json), built weekly by the scraper repo's job. */
+    static final String BRAND_PAGES = "https://raw.githubusercontent.com/AnantPlay/scraper/main/brands/";
+    /** A list's `extra` for one of them: BRAND + "marvel/movie", a later page "...&skip=200". */
+    static final String BRAND = "brand=";
+
+    /** One file of a brand's whole list; an empty page past its end; null when the first can't be had. */
+    static List<Title> brandPage(String extra, boolean diskOnly) {
+        String[] parts = extra.substring(BRAND.length()).split("&skip=", 2);
+        int skip = parts.length > 1 && parts[1].matches("\\d+") ? Integer.parseInt(parts[1]) : 0;
+        Aio.Page out = new Aio.Page();
+        if (skip % 100 != 0) return out;   // the last file was short: that was all
+        String url = BRAND_PAGES + parts[0] + "-" + (skip / 100 + 1) + ".json";
+        String text = diskOnly ? disk(url) : get(url, true);
+        if (text == null) return skip > 0 && !diskOnly ? out : null;
+        try {
+            JSONArray a = new JSONObject(text).getJSONArray("titles");
+            out.served = a.length();
+            for (int i = 0; i < a.length(); i++) {
+                Title t = brandTitle(a.getJSONObject(i));
+                if (t != null) out.add(t);
+            }
+        } catch (JSONException e) {
+            return skip > 0 ? out : null;
+        }
+        return out;
     }
 
     /** Brand lists inside a platform (Disney+ > Marvel, Pixar...), built weekly by the scraper repo's job. Our own metadata, no site links. */

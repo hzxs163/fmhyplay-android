@@ -78,6 +78,12 @@ final class Warp {
                 String line;
                 while ((line = out.readLine()) != null && line.startsWith("LOG ")) log(line.substring(4));
                 if (line == null || !line.startsWith("READY ")) {
+                    if (line == null) {   // it said nothing: how it ended and which build ran, for a bug report (issue #20)
+                        String code = p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) ? String.valueOf(p.exitValue()) : "still running";
+                        java.io.File f = new java.io.File(bin);
+                        log("helper ended without a word: exit " + code + ", " + String.join("/", android.os.Build.SUPPORTED_ABIS)
+                            + ", " + f.length() + " bytes" + (f.canExecute() ? "" : ", not executable"));
+                    }
                     if (end(mine)) set(State.FAILED, line == null ? "helper exited" : line.replaceFirst("^FAIL ", ""));
                     p.destroy();
                     return;
@@ -92,7 +98,7 @@ final class Warp {
                 // Keep draining output so the helper never blocks on a full pipe
                 while ((line = out.readLine()) != null) log(line.startsWith("LOG ") ? line.substring(4) : line);
                 if (end(mine)) set(State.FAILED, "helper stopped");
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | InterruptedException e) {
                 if (p != null) p.destroy();
                 if (end(mine)) set(State.FAILED, String.valueOf(e.getMessage()));
             }
@@ -181,6 +187,7 @@ final class Warp {
 
     static void set(State s, String d) {
         log("state " + s + (d.isEmpty() ? "" : ": " + d));
+        if (s == State.FAILED && state != State.FAILED) App.connectionLost(R.string.warp_failed_restart);
         state = s;
         detail = d;
         App.main.post(() -> { for (Runnable r : new ArrayList<>(listeners)) r.run(); });

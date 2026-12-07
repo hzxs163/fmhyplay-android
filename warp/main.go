@@ -22,6 +22,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -49,7 +50,20 @@ func main() {
 	if len(os.Args) < 2 {
 		fail("usage: warp <stateDir>")
 	}
-	go func() { io.Copy(io.Discard, os.Stdin); os.Exit(0) }()
+	// Ends with the app: its parent changes once the app is gone. Not by watching stdin: some devices (issue #20) hand it over
+	// closed or unreadable, and the helper quit at once without a word ("helper exited").
+	go func() {
+		if runtime.GOOS == "windows" { // a Windows parent's id stays after it ends: its closed stdin says it instead
+			io.Copy(io.Discard, os.Stdin)
+			os.Exit(0)
+		}
+		parent := os.Getppid()
+		for range time.Tick(2 * time.Second) {
+			if os.Getppid() != parent {
+				os.Exit(0)
+			}
+		}
+	}()
 	// Static Linux builds don't know Android's CA store (moved into the Conscrypt APEX on Android 14)
 	if os.Getenv("SSL_CERT_DIR") == "" {
 		os.Setenv("SSL_CERT_DIR", "/apex/com.android.conscrypt/cacerts:/system/etc/security/cacerts")

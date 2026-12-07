@@ -30,6 +30,8 @@
     <string name="player_restart">शुरू से चलाएँ</string>
     <string name="player_portrait">पोर्ट्रेट</string>
     <string name="player_full_screen">फ़ुल स्क्रीन</string>
+    <string name="player_exit_full_screen">फ़ुल स्क्रीन से बाहर निकलें</string>
+    <string name="player_full_screen_failed">फ़ुल स्क्रीन के लिए AnantPlay का नया इंस्टॉलर चाहिए</string>
     <string name="player_subs_file">सबटाइटल %1$d (%2$s)</string>
     <string name="player_channel_offline">चैनल ऑफ़लाइन है (%1$s)</string>
     <string name="player_cant_play">AnantPlayer इसे नहीं चला सका (%1$s), पेज पर वापस जा रहे हैं</string>
@@ -111,6 +113,7 @@
     <string name="player_no_subs_lang">इसके लिए %1$s सबटाइटल नहीं मिले</string>
     <string name="player_subs_failed">सबटाइटल फ़ाइल लोड नहीं हो सकी</string>
     <string name="player_subs_synced">सबटाइटल सिंक हो गए (%1$s)</string>
+    <string name="player_subs_syncing">सबटाइटल सिंक हो रहे हैं…</string>
     <string name="player_skipped_intro">इंट्रो छोड़ा गया</string>
     <string name="player_skipped_recap">रीकैप छोड़ा गया</string>
     <string name="player_play">चलाएँ</string>
@@ -131,4 +134,5 @@
     <string name="cast_ask_always">हमेशा अनुमति दें</string>
     <string name="cast_ask_decline">मना करें</string>
     <string name="cast_declined">टीवी ने मना कर दिया</string>
+    <string name="player_reconnecting">फिर से जोड़ रहे हैं… (%1$d / %2$d)</string>
 </resources>

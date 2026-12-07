@@ -2,19 +2,24 @@
 
 Only the current version is kept here: each `vX.Y.Z` tag publishes the TV and Android APKs, and this section becomes the release notes.
 
-## 2.25.0
+## 2.28.0
 
 ### ✨ New
-- **Subtitles line up with the speech by themselves, in seconds.** When you pick a subtitle file, AnantPlay fetches a few minutes of the video's sound ahead and matches the lines to the voices, also for a file made for another frame rate (one that drifts). It says when it's done; *Subtitles, Sync to audio* runs it again. This works for the site's own subtitle files too. (#35)
-- **More subtitles.** TheSubtitleDB is searched together with OpenSubtitles, no key needed. With your own free key from SubDL or Subsource (*Settings, Player*), theirs join the list too. An episode's file is found inside a whole season's download, and machine-made files are marked AI.
-- **More like this** in the player: titles of the same kind as the one playing. A movie's *More to watch* button opens it, and *More* has it for series and anime.
-- **Ratings on the title page:** IMDb, Rotten Tomatoes and the age rating for your country, and icons for cast, director, country and awards.
-- **Gujarati** on India's language chips (with its own New, Popular and full list), and Gujarati and Punjabi subtitles.
-- **The TV asks before it plays a cast:** *Cast from Pixel 9a?* with Play, Always allow and Decline. A phone you didn't let in can't stop or seek your video either.
+- **Continue watching opens the title's page**: a card now shows the title with **Resume** on the site you used (at your place, or the next episode) and **Restart**, and the list of sites below lets you watch it somewhere else.
+- **Your sites first**: on a title's page your favorites come first, then the sites you played the most titles on. Hold a site and pick **Move** to set the order yourself (Left / Right and OK on a TV, tap the place on a phone); your order is kept.
+- **One language button in the player**: its badge says what is playing (ENG, HIN, or SUB / DUB on anime). It lists the video's own audio tracks one by one, then the site's other languages. Sub / Dub opens a list now.
+- **Speed is a button in the player**, on TV, phone and the desktop apps.
+- **Download speed under the loading spinner** while a video buffers.
+- **Subtitle timing is remembered**: a subtitle you picked comes back lined up for that movie or episode, also after a quality or server change, with no new sync. A new subtitle says "Syncing subtitles…" at the top while it is lined up.
+- **Subtitle search mixes its sources**: files from every source show near the top, also when you set your own subtitle addon.
+- **Phone player**: the buttons are spread evenly, Quality and Download moved into More, and Previous / Next sit beside the play button.
+- **Recent searches on a TV** are buttons under the search box, so the remote reaches them without the keyboard.
 
 ### 🐛 Fixed
-- **Sites that moved to a new address** keep opening titles directly, and stay your pick (7Movies, Atlantic, ShuttleTV and others). Direct links for many more sites come with the title links source.
-- The Sinhalese, Mandarin, Dutch and Catalan lists showed other films.
-- The update download kept going but its progress disappeared after a few seconds; it stays on screen now.
-- IPTV: picking a category or language keeps the remote on that chip instead of jumping to the search box.
-- DLNA: a TV that refuses the video says why, so a report can tell what to fix. (#24)
+- **Opening a title froze the screen for a second or two**: the title's page now opens at once. Coming back to Home and opening the Sports tab no longer stall either.
+- **Back from the player opened the player again** on sites whose page loads another stream when it wakes up. The page now waits for the AnantPlayer button.
+- **Two language buttons with different lists** on movies: there is one now.
+- **The app's own "AnantPlayer" button showed up as a server or language** on some sites.
+- **Server names and page buttons listed as languages**: only real languages (and Sub / Dub) are listed.
+- **The language, HD and CC badges had different sizes**: they match now.
+- **The site lists were downloaded again on every screen** when one of your lists could not be reached. That is tried once an hour at most.

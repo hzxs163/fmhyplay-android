@@ -16,7 +16,7 @@ final class History {
     static final int MAX = 60;
     static final Pattern CONTENT = Pattern.compile("(?i)/(movies?|tv|series|shows?|watch|episodes?|anime|films?|drama|title|play|stream|live|match|event|channel)([/-]|$)");
     static final Pattern NOT_CONTENT = Pattern.compile("(?i)/(search|genres?|category|categories|browse|filter|trending|popular|top|list|login|account)([/-]|$)");
-    static final Pattern EP_TEXT = Pattern.compile("(?i)\\b(?:S(\\d{1,2})\\s*E(\\d{1,4})|Season\\s*(\\d{1,3})\\W*Episode\\s*(\\d{1,5})|(?:Episode|Ep\\.?)\\s*(\\d{1,5}))\\b");
+    static final Pattern EP_TEXT = Pattern.compile("(?i)\\b(?:S(\\d{1,2})\\s*[:.x-]?\\s*E(\\d{1,4})|Season\\s*(\\d{1,3})\\W*Episode\\s*(\\d{1,5})|(?:Episode|Ep\\.?)\\s*(\\d{1,5}))\\b");
     static final Pattern[] EP_URL = {
         Pattern.compile("(?i)/(?:tv|series|show)/[^/?#]+/(\\d{1,2})/(\\d{1,4})(?:[/?#]|$)"),
         Pattern.compile("(?i)season[-/=](\\d{1,3})(?!\\d).*?episode[-/=](\\d{1,5})(?!\\d)"),
@@ -34,6 +34,8 @@ final class History {
         long posAt;             // when pos was saved: the newest one wins across sites
         String posEpisode = ""; // the episode `pos` belongs to: a new episode starts from the beginning
         boolean done;           // that episode was watched to the credits (pos is 0 then, as it is for one just started)
+        String id = "", type = "", tmdb = "";   // the catalog's title, when it was played from there: the card opens its title page
+        boolean anime;
     }
 
     static boolean isContent(String url) {
@@ -43,14 +45,19 @@ final class History {
 
     static List<Entry> list() {
         List<Entry> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
         try {
             JSONArray a = new JSONArray(App.prefs.getString("history", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
+                if (o.getString("title").equals("Webpage not available")) continue;   // older versions saved the WebView's error page
                 Entry e = new Entry();
                 e.site = o.getString("site");
                 e.siteUrl = o.getString("siteUrl");
-                e.title = o.getString("title").replaceAll("\\s*[(\\[]\\d{4}[)\\]]$", "");   // older versions kept "Verity (2026)"
+                String title = o.getString("title").replaceAll("\\s*[(\\[]\\d{4}[)\\]]$", "");   // older versions kept "Verity (2026)"
+                String bare = EP_TEXT.matcher(title).replaceAll("").replaceAll("[\\s:,|–-]+$", "").trim();   // and "Show S1:E2", one per episode
+                e.title = bare.isEmpty() ? title : bare;
+                if (!seen.add(same(e.title))) continue;   // and one per site: the newest copy is the one kept
                 e.url = o.getString("url");
                 e.image = o.optString("image");
                 e.episode = o.optString("episode");
@@ -60,6 +67,10 @@ final class History {
                 e.posEpisode = o.optString("posEp");
                 e.done = o.optBoolean("done");
                 e.posAt = o.optLong("posAt");
+                e.id = o.optString("id");
+                e.type = o.optString("type");
+                e.tmdb = o.optString("tmdb");
+                e.anime = o.optBoolean("anime");
                 out.add(e);
             }
         } catch (JSONException ignored) { }
@@ -72,7 +83,8 @@ final class History {
             for (Entry e : list.subList(0, Math.min(MAX, list.size())))
                 a.put(new JSONObject().put("site", e.site).put("siteUrl", e.siteUrl).put("title", e.title).put("url", e.url)
                     .put("image", e.image).put("episode", e.episode).put("time", e.time)
-                    .put("pos", e.pos).put("dur", e.dur).put("posEp", e.posEpisode).put("posAt", e.posAt).put("done", e.done));
+                    .put("pos", e.pos).put("dur", e.dur).put("posEp", e.posEpisode).put("posAt", e.posAt).put("done", e.done)
+                    .put("id", e.id).put("type", e.type).put("tmdb", e.tmdb).put("anime", e.anime));
         } catch (JSONException ignored) { }
         App.prefs.edit().putString("history", a.toString()).apply();
     }
@@ -91,32 +103,39 @@ final class History {
         return t.replaceAll("[(\\[]\\d{4}[)\\]]", " ").replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
-    /** The entry for a page title on a site, null if there is none. */
+    /** The entry for a page title on a site (any site when null), null if there is none. */
     static Entry find(List<Entry> list, String site, String title) {
         String key = same(title);
-        for (Entry x : list) if (x.site.equals(site) && same(x.title).equals(key)) return x;
+        for (Entry x : list) if ((site == null || x.site.equals(site)) && same(x.title).equals(key)) return x;
         return null;
     }
 
-    /** Records a page if it looks like a movie/episode/stream page; the same title on the same site (another server, a year added) updates in place. */
+    /**
+     * Records a page the player is playing; one entry per title: the same title on any site (another server, another site, a year
+     * added) moves that entry here.
+     */
     static void record(String site, String siteUrl, String url, String rawTitle, String image) {
-        if (!isContent(url) || rawTitle == null) return;
+        record(site, siteUrl, url, rawTitle, image, null, null, null, false);
+    }
+
+    /** `id`, `type`, `tmdb`, `anime`: the catalog's title it was played from (null when not), kept so the card opens that title's page. */
+    static void record(String site, String siteUrl, String url, String rawTitle, String image, String id, String type, String tmdb, boolean anime) {
+        if (!isContent(url) || rawTitle == null || Sites.live(siteUrl)) return;   // a match or a channel is live: nothing to continue
         String title = titleOf(rawTitle, site);
         String episode = episode(url, rawTitle);
         if (title.isEmpty()) return;
 
         List<Entry> list = list();
-        Entry e = find(list, site, title);
+        Entry e = find(list, null, title);
         if (e == null) {
             e = new Entry();
-            e.site = site;
-            e.title = title;
             e.image = "";
         } else {
-            // Older versions kept "Verity" and "Verity (2026)" apart: fold every copy into this one
+            // Fold every copy into this one: other sites, and "Verity" next to "Verity (2026)" from older versions
             String key = same(title);
-            list.removeIf(x -> x.site.equals(site) && same(x.title).equals(key));
+            list.removeIf(x -> same(x.title).equals(key));
         }
+        e.site = site;
         e.title = title;   // the clean name, also for an entry an older version saved as "Verity (2026)"
         e.siteUrl = siteUrl;
         e.url = url;
@@ -125,9 +144,32 @@ final class History {
         // First good poster sticks; a TMDB poster may replace a non-TMDB one, never the other way round
         if (image != null && !image.isEmpty() && (e.image.isEmpty() || (isTmdb(image) && !isTmdb(e.image)))) e.image = image;
         if (!episode.isEmpty() || e.episode == null) e.episode = episode;
+        if (id != null && !id.isEmpty() && !id.equals("null")) {
+            e.id = id;
+            e.type = type == null ? "" : type;
+            e.tmdb = tmdb == null || tmdb.equals("null") ? "" : tmdb;
+            e.anime = anime;
+        }
         e.time = System.currentTimeMillis();
         list.add(0, e);
         save(list);
+    }
+
+    /** The catalog's title found for a card that had none (looked up by its name): kept, so it is looked up once. */
+    static void link(Entry card, String id, String type, String tmdb, boolean anime) {
+        List<Entry> list = list();
+        for (Entry e : list) if (same(e.title).equals(same(card.title))) { e.id = id; e.type = type; e.tmdb = tmdb == null ? "" : tmdb; e.anime = anime; }
+        save(list);
+    }
+
+    /** The Continue watching card of a catalog title: by its id, else by its name; null when there is none. */
+    static Entry of(String id, String name) {
+        Entry byName = null;
+        for (Entry e : list()) {
+            if (id != null && !id.isEmpty() && id.equals(e.id)) return e;
+            if (byName == null && e.id.isEmpty() && name != null && !name.isEmpty() && same(e.title).equals(same(name))) byName = e;   // never another title's card of the same name
+        }
+        return byName;
     }
 
     /** Remembers where the player is in this page's title, so another stream of it (a new server, tomorrow) carries on there. */

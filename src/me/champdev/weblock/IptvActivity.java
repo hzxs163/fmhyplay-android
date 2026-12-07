@@ -2,6 +2,7 @@ package me.champdev.weblock;
 
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -94,7 +95,7 @@ public class IptvActivity extends Home {
         root.addView(filters, new LinearLayout.LayoutParams(-1, -2));
 
         // Square tiles, 6 across on a TV and 3 on a phone
-        int cols = App.tv ? 6 : 3, gap = dp(gapDp);
+        int cols = across(6, 3, 150), gap = dp(gapDp);
         cell = (winW() - 2 * side - gap * (cols - 1)) / cols - 1;
         list = new GridView(this);
         list.setNumColumns(cols);
@@ -122,8 +123,11 @@ public class IptvActivity extends Home {
             @Override public View getView(int i, View v, ViewGroup parent) { View t = channelTile(shown.get(i), v, cell); t.setLayoutParams(new AbsListView.LayoutParams(cell, cell)); return t; }
         };
         list.setAdapter(adapter);
-        list.setOnItemClickListener((a, v, i, id) -> Iptv.play(this, shown.get(i)));
-        list.setOnItemLongClickListener((a, v, i, id) -> { star(shown.get(i)); return true; });
+        list.setOnItemClickListener((a, v, i, id) -> {
+            if (SystemClock.uptimeMillis() - rightClickAt < 1000) return;   // the release of a right click, not a click
+            Iptv.play(this, shown.get(i));
+        });
+        list.setOnItemLongClickListener((a, v, i, id) -> { star(shown.get(i)); return true; });   // a right click too (Home)
         root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(withNav(root));
 

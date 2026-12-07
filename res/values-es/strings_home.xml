@@ -242,4 +242,12 @@
     <string name="subs_subsource">Clave de Subsource</string>
     <string name="subs_subsource_help">Tu propia clave gratis de subsource.net (Dashboard, API): los subtítulos de Subsource se suman a la búsqueda. Vacío = desactivado.</string>
     <string name="subs_key_added">Añadida</string>
+    <string name="home_live_now">En vivo ahora</string>
+    <string name="home_coming_up">Próximamente</string>
+    <string name="home_live_badge">EN VIVO</string>
+    <string name="home_event_sites">%1$d sitios</string>
+    <string name="home_sports_channels">Canales deportivos</string>
+    <string name="aio_help">Tu propio enlace de AIOMetadata (de su página Configure): las fichas de títulos usan sus imágenes, logo, reparto y clasificación por edad, y el Inicio muestra sus catálogos. Vacío: la configuración pública de la app.</string>
+    <string name="aio_bad">No se puede usar este enlace. Pega el enlace del manifiesto que AIOMetadata te dio al guardar tu configuración.</string>
+    <string name="aio_default">Integrado</string>
 </resources>
