@@ -2235,13 +2235,6 @@ public class Home extends Activity {
         // Which build is this? (the TV and phone APKs share a package, so say it on screen)
         String ver = "";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
-        section(App.t(R.string.home_donate), R.drawable.ic_heart, true);
-        View why = note(App.t(R.string.home_donate_help));
-        why.setPadding(u(52, 50), 0, dp(14), dp(8));
-        why.setVisibility(secOpen ? View.VISIBLE : View.GONE);
-        secBox.addView(why);
-        secBox.addView(settingRow(R.drawable.ic_heart, "Ko-fi", "ko-fi.com/champdev", null, v -> openLink("https://ko-fi.com/champdev")));
-
         section(App.t(R.string.home_about), R.drawable.ic_info, true);
         secBox.addView(settingRow(R.drawable.ic_language, App.t(R.string.home_about_site), "anantplay.github.io/android", null, v -> openLink("https://anantplay.github.io/android/")));
         secBox.addView(settingRow(R.drawable.ic_code, App.t(R.string.home_about_source), "github.com/AnantPlay/android", null, v -> openLink("https://github.com/AnantPlay/android")));
